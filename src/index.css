@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-porcelain: #F3EFE6;
+  --color-porcelain-pure: #FAF7F1;
+  --color-porcelain-soft: #EAE3D5;
+
+  --color-espresso: #14110F;
+  --color-espresso-surface: #1C1815;
+  --color-espresso-raised: #26211D;
+
+  --color-bronze-ink: #785312;
+  --color-gold-champagne: #EAC773;
+  --color-gold-btn: #DFB656;
+
+  --color-ink-secondary: #4B4239;
+  --color-ink-muted: #685E53;
+  --color-ivory: #F3EFE6;
+  --color-ivory-secondary: #C8BFAF;
+  --color-ivory-muted: #9E9382;
+
+  --ease-gallery: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  color-scheme: light;
+  --ease-gallery: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+html,
+body {
+  background-color: #F3EFE6;
+  color: #161210;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Warm museum travertine & noir elevation */
+.shadow-gallery {
+  box-shadow: 0 2px 8px rgba(22, 18, 16, 0.04), 0 24px 64px rgba(22, 18, 16, 0.09);
+}
+
+.shadow-gallery-sm {
+  box-shadow: 0 1px 3px rgba(22, 18, 16, 0.05), 0 8px 24px rgba(22, 18, 16, 0.06);
+}
+
+.shadow-espresso {
+  box-shadow: 0 28px 80px rgba(8, 6, 4, 0.48);
+}
+
+.rule-light {
+  border-color: rgba(22, 18, 16, 0.10);
+}
+
+.rule-dark {
+  border-color: rgba(243, 239, 230, 0.12);
+}
+
+:focus-visible {
+  outline: 2px solid #785312;
+  outline-offset: 2px;
+}
+
+.espresso-band :focus-visible {
+  outline: 2px solid #EAC773;
+  outline-offset: 2px;
+}
+
+.btn-press {
+  transition: background-color 180ms var(--ease-gallery),
+    border-color 180ms var(--ease-gallery),
+    color 180ms var(--ease-gallery),
+    opacity 180ms var(--ease-gallery),
+    transform 160ms var(--ease-gallery);
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+@keyframes heroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-enter {
+  animation: heroEnter 650ms var(--ease-gallery) both;
+}
+
+/* Velvety staggered fade-in entrance when each locked container arrives */
+.fade-slot {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition: opacity 520ms var(--ease-gallery), transform 580ms var(--ease-gallery);
+  transition-delay: var(--fade-delay, 0ms);
+}
+
+.scene-entered .fade-slot {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter {
+    animation: none;
+  }
+  .fade-slot {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+.scroll-fade-porcelain {
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
+}
+
+.snap-list {
+  scroll-snap-type: y proximity;
+}
+.snap-list > * {
+  scroll-snap-align: start;
+}
+
+.perspective-deep {
+  perspective: 1600px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #EAE3D5;
+}
+::-webkit-scrollbar-thumb {
+  background: #BFB5A3;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #785312;
+}

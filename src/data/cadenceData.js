@@ -1,0 +1,433 @@
+export const CHANNELS = [
+  {
+    id: 'instagram',
+    name: 'Instagram',
+    handle: '@phonixemedia',
+    format: 'Reel · 9:16',
+    bestTime: '18:15',
+    metricLabel: 'Projected reach',
+    metricValue: '64.2K',
+    engagement: '5.8%',
+    status: 'Scheduled',
+    headline: 'Obsidian fragrance launch cut',
+    caption:
+      'High-contrast product reel cut on beat in 24 seconds. Save this frame for the Friday drop sequence.',
+    tag: 'Launch hero',
+    swatch: '#DFB656',
+    accentBg: '#1D1810',
+    slabOrder: 0,
+  },
+  {
+    id: 'tiktok',
+    name: 'TikTok',
+    handle: '@phonixemedia',
+    format: 'Short · 9:16',
+    bestTime: '20:30',
+    metricLabel: 'Projected views',
+    metricValue: '112.4K',
+    engagement: '6.9%',
+    status: 'Approved',
+    headline: 'Behind the studio gold rig',
+    caption:
+      'Two softboxes, matte black velvet, and one motorized turntable. Full breakdown inside the caption.',
+    tag: 'Studio reel',
+    swatch: '#F2D27C',
+    accentBg: '#1B1712',
+    slabOrder: 1,
+  },
+  {
+    id: 'linkedin',
+    name: 'LinkedIn',
+    handle: 'Phonixe Media',
+    format: 'Carousel · 4:5',
+    bestTime: '09:00',
+    metricLabel: 'Projected impressions',
+    metricValue: '28.6K',
+    engagement: '4.4%',
+    status: 'Scheduled',
+    headline: 'How organic video lowered CAC',
+    caption:
+      'Six months after moving weekly founder films into a structured social calendar, blended acquisition dropped 34%.',
+    tag: 'Case note',
+    swatch: '#C8A045',
+    accentBg: '#191611',
+    slabOrder: 2,
+  },
+  {
+    id: 'youtube',
+    name: 'YouTube',
+    handle: 'Phonixe Studio',
+    format: 'Feature · 16:9',
+    bestTime: '12:30',
+    metricLabel: 'Projected watch hrs',
+    metricValue: '2,940',
+    engagement: '7.6%',
+    status: 'In review',
+    headline: 'Shooting a full quarter in 1 day',
+    caption:
+      'Ten minutes inside our modular shoot plan — scripts, aspect-ratio grids, and lighting ratios for 42 assets.',
+    tag: 'Long form',
+    swatch: '#B98E30',
+    accentBg: '#181410',
+    slabOrder: 3,
+  },
+  {
+    id: 'x',
+    name: 'X',
+    handle: '@phonixemedia',
+    format: 'Thread · 5 posts',
+    bestTime: '15:00',
+    metricLabel: 'Projected reads',
+    metricValue: '34.8K',
+    engagement: '4.7%',
+    status: 'Draft',
+    headline: 'Q1 campaign launch checklist',
+    caption:
+      'Every luxury drop loses momentum in the same three spreadsheets. Here is the single-stage calendar we ship from.',
+    tag: 'Playbook',
+    swatch: '#9E813E',
+    accentBg: '#171512',
+    slabOrder: 4,
+  },
+];
+
+export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+
+export const INITIAL_QUEUE = [
+  {
+    id: 'q1',
+    day: 'Mon',
+    time: '09:00',
+    channelId: 'linkedin',
+    title: 'Organic attribution teardown',
+    caption:
+      'We shifted 40% of paid retargeting into founder-led video notes and watched qualified demo requests climb nine weeks straight.',
+    status: 'Scheduled',
+    owner: 'Daniel Park',
+    format: 'Carousel · 6 slides',
+    projected: '28.6K impressions',
+  },
+  {
+    id: 'q2',
+    day: 'Mon',
+    time: '18:15',
+    channelId: 'instagram',
+    title: 'Obsidian bottle reveal cut',
+    caption:
+      'Lit with a single brass reflector rim on matte basalt. Early-access link goes live Thursday at noon.',
+    status: 'Approved',
+    owner: 'Maya Chen',
+    format: 'Reel · 0:24',
+    projected: '64.2K reach',
+  },
+  {
+    id: 'q3',
+    day: 'Tue',
+    time: '12:30',
+    channelId: 'youtube',
+    title: 'Shooting a full quarter in 1 day',
+    caption:
+      'A 10-minute walkthrough showing how one master camera angle feeds Reels, Shorts, LinkedIn plates, and X threads.',
+    status: 'In review',
+    owner: 'Nadia Okafor',
+    format: 'Video · 10:12',
+    projected: '2,940 watch hrs',
+  },
+  {
+    id: 'q4',
+    day: 'Tue',
+    time: '20:30',
+    channelId: 'tiktok',
+    title: 'Gold rim lighting in 20 seconds',
+    caption:
+      'Skip the ring light. One feathered strip source at 45 degrees gives dark glass real depth in camera.',
+    status: 'Scheduled',
+    owner: 'Tomas Herrera',
+    format: 'Short · 0:20',
+    projected: '112.4K views',
+  },
+  {
+    id: 'q5',
+    day: 'Wed',
+    time: '09:00',
+    channelId: 'x',
+    title: 'Launch week timing checklist',
+    caption:
+      'Five timestamps that kept our client rollout coordinated across four time zones with zero manual midnight posts.',
+    status: 'Draft',
+    owner: 'Daniel Park',
+    format: 'Thread · 5 posts',
+    projected: '34.8K reads',
+  },
+  {
+    id: 'q6',
+    day: 'Wed',
+    time: '18:15',
+    channelId: 'instagram',
+    title: 'Repurposing grid: 1 shoot to 18 posts',
+    caption:
+      'Swipe the exact crop guide Phonixe uses to adapt every widescreen hero cut into vertical stories and feed carousels.',
+    status: 'Scheduled',
+    owner: 'Maya Chen',
+    format: 'Carousel · 5 slides',
+    projected: '49.1K reach',
+  },
+  {
+    id: 'q7',
+    day: 'Thu',
+    time: '12:30',
+    channelId: 'linkedin',
+    title: 'Why brand voice beats volume',
+    caption:
+      'Posting three crafted pieces a week outperformed daily filler by 4.1x in direct inbound inquiries across 14 client accounts.',
+    status: 'Approved',
+    owner: 'Nadia Okafor',
+    format: 'Post · single frame',
+    projected: '22.4K impressions',
+  },
+  {
+    id: 'q8',
+    day: 'Thu',
+    time: '20:30',
+    channelId: 'tiktok',
+    title: 'First hour after launch replay',
+    caption:
+      'Live look at comment triage, restock routing, and creator duet approvals inside Phonixe Media.',
+    status: 'Scheduled',
+    owner: 'Tomas Herrera',
+    format: 'Short · 0:38',
+    projected: '88.7K views',
+  },
+  {
+    id: 'q9',
+    day: 'Fri',
+    time: '10:30',
+    channelId: 'x',
+    title: 'Weekly growth memo (public)',
+    caption:
+      'What grew reach, what stalled retention, and the two formats we retired this week. Plain metrics, zero spin.',
+    status: 'Draft',
+    owner: 'Daniel Park',
+    format: 'Thread · 4 posts',
+    projected: '27.3K reads',
+  },
+  {
+    id: 'q10',
+    day: 'Fri',
+    time: '18:15',
+    channelId: 'instagram',
+    title: 'Studio wrap time-lapse',
+    caption:
+      'Quiet 16-second close to the production sprint. Next batch opens Monday at 09:00 sharp.',
+    status: 'Scheduled',
+    owner: 'Maya Chen',
+    format: 'Reel · 0:16',
+    projected: '53.6K reach',
+  },
+];
+
+export const WORKFLOW_STEPS = [
+  {
+    index: '01',
+    title: 'Direct every crop in one frame',
+    body: 'Drop one master cut onto the Phonixe board and preview exact 9:16, 4:5, 1:1, and 16:9 safe zones simultaneously before draft export.',
+    detail: '4 aspect ratios synced automatically',
+  },
+  {
+    index: '02',
+    title: 'Review with frame-locked approval',
+    body: 'Clients, art directors, and founders annotate exact timestamps and caption lines. Signed-off posts lock cleanly onto the publishing clock.',
+    detail: 'Role-based locks · full diff history',
+  },
+  {
+    index: '03',
+    title: 'Measure reach against real revenue',
+    body: 'Every published slot auto-tags clean UTM links and reports reach, retention curves, and attributed signups on one live timeline.',
+    detail: 'Updated every 15 min across 5 networks',
+  },
+];
+
+export const APPROVAL_THREAD = [
+  {
+    id: 'c1',
+    author: 'Maya Chen',
+    role: 'Creative director',
+    time: '10:14',
+    text: 'Raised the rim light exposure on frame 2 so the brass bottle collar matches the hero still.',
+    badge: 'v2 grade',
+  },
+  {
+    id: 'c2',
+    author: 'Daniel Park',
+    role: 'Strategy lead',
+    time: '10:29',
+    text: 'Tightened the opening hook to 9 words and attached the drop-launch UTM slug.',
+    badge: 'Copy diff',
+  },
+  {
+    id: 'c3',
+    author: 'Nadia Okafor',
+    role: 'Client brand lead',
+    time: '10:42',
+    text: 'Approved for Thursday 18:15 on Instagram and Friday replay on TikTok.',
+    badge: 'Approved',
+  },
+  {
+    id: 'c4',
+    author: 'Tomas Herrera',
+    role: 'Lead editor',
+    time: '10:55',
+    text: 'Exported 9:16 and 4:5 masters with captions locked inside safe margins.',
+    badge: 'Rendered',
+  },
+];
+
+export const HEATMAP_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const HEATMAP_SLOTS = ['09:00', '12:00', '15:00', '18:00', '20:00', '22:00'];
+export const HEATMAP_DATA = [
+  [3, 2, 1, 4, 2, 1],
+  [2, 3, 2, 3, 4, 1],
+  [3, 2, 2, 4, 3, 1],
+  [2, 4, 3, 4, 3, 2],
+  [2, 3, 1, 3, 2, 1],
+  [1, 2, 2, 3, 2, 1],
+  [1, 1, 2, 3, 3, 1],
+];
+
+export const UTM_ROWS = [
+  { slot: 'IG Reel · bottle drop', slug: 'phonixe.link/ig-drop', clicks: '6,840', ctr: '4.3%' },
+  { slot: 'LI Carousel · CAC note', slug: 'phonixe.link/li-cac', clicks: '3,120', ctr: '4.9%' },
+  { slot: 'YT Feature · 1-day shoot', slug: 'phonixe.link/yt-shoot', clicks: '2,285', ctr: '5.4%' },
+  { slot: 'TT Short · rim lighting', slug: 'phonixe.link/tt-rig', clicks: '8,410', ctr: '3.6%' },
+];
+
+export const ANALYTICS_SERIES = {
+  '30d': {
+    stats: [
+      { label: 'Total reach', value: '1,842,600', raw: 1842600, suffix: '', delta: '+34% vs prior 30d', positive: true },
+      { label: 'Engagement rate', value: '5.2%', raw: 5.2, suffix: '%', decimals: 1, delta: '+1.1 pts vs prior 30d', positive: true },
+      { label: 'Attributed signups', value: '2,940', raw: 2940, suffix: '', delta: '+38% vs prior 30d', positive: true },
+      { label: 'Avg. publish lag', value: '1.1 min', raw: 1.1, suffix: ' min', decimals: 1, delta: '−46% vs prior 30d', positive: true },
+    ],
+    labels: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12'],
+    current: [94, 108, 121, 118, 136, 154, 149, 172, 188, 182, 212, 236],
+    baseline: [74, 78, 82, 85, 84, 89, 92, 95, 97, 101, 104, 108],
+    peakLabel: '236K avg weekly reach',
+    ranked: [
+      { channel: 'TikTok', reach: '698,400', share: 91, delta: '+46%' },
+      { channel: 'Instagram', reach: '524,200', share: 76, delta: '+34%' },
+      { channel: 'X', reach: '251,300', share: 46, delta: '+21%' },
+      { channel: 'LinkedIn', reach: '229,800', share: 41, delta: '+26%' },
+      { channel: 'YouTube', reach: '138,900', share: 28, delta: '+19%' },
+    ],
+  },
+  '90d': {
+    stats: [
+      { label: 'Total reach', value: '5,180,900', raw: 5180900, suffix: '', delta: '+42% vs prior 90d', positive: true },
+      { label: 'Engagement rate', value: '4.9%', raw: 4.9, suffix: '%', decimals: 1, delta: '+1.3 pts vs prior 90d', positive: true },
+      { label: 'Attributed signups', value: '8,410', raw: 8410, suffix: '', delta: '+49% vs prior 90d', positive: true },
+      { label: 'Avg. publish lag', value: '1.3 min', raw: 1.3, suffix: ' min', decimals: 1, delta: '−41% vs prior 90d', positive: true },
+    ],
+    labels: ['Oct 1', 'Oct 15', 'Nov 1', 'Nov 15', 'Dec 1', 'Dec 15'],
+    current: [580, 645, 725, 810, 935, 1060],
+    baseline: [430, 445, 468, 490, 512, 535],
+    peakLabel: '1.06M bi-weekly reach',
+    ranked: [
+      { channel: 'TikTok', reach: '1,920,400', share: 94, delta: '+52%' },
+      { channel: 'Instagram', reach: '1,480,200', share: 77, delta: '+36%' },
+      { channel: 'LinkedIn', reach: '692,100', share: 43, delta: '+31%' },
+      { channel: 'X', reach: '614,900', share: 38, delta: '+23%' },
+      { channel: 'YouTube', reach: '473,300', share: 31, delta: '+27%' },
+    ],
+  },
+  '12m': {
+    stats: [
+      { label: 'Total reach', value: '21,420,000', raw: 21420000, suffix: '', delta: '+92% YoY', positive: true },
+      { label: 'Engagement rate', value: '4.8%', raw: 4.8, suffix: '%', decimals: 1, delta: '+1.6 pts YoY', positive: true },
+      { label: 'Attributed signups', value: '29,640', raw: 29640, suffix: '', delta: '+98% YoY', positive: true },
+      { label: 'Avg. publish lag', value: '1.4 min', raw: 1.4, suffix: ' min', decimals: 1, delta: '−64% YoY', positive: true },
+    ],
+    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    current: [760, 840, 960, 1090, 1240, 1410, 1620, 1810, 2040, 2320, 2680, 3120],
+    baseline: [640, 655, 670, 690, 710, 735, 760, 780, 805, 830, 850, 880],
+    peakLabel: '3.12M monthly reach',
+    ranked: [
+      { channel: 'TikTok', reach: '7,840,000', share: 96, delta: '+121%' },
+      { channel: 'Instagram', reach: '6,120,000', share: 80, delta: '+84%' },
+      { channel: 'LinkedIn', reach: '2,980,000', share: 45, delta: '+71%' },
+      { channel: 'X', reach: '2,490,000', share: 38, delta: '+48%' },
+      { channel: 'YouTube', reach: '1,990,000', share: 32, delta: '+59%' },
+    ],
+  },
+};
+
+export const CUSTOMER_OUTCOMES = [
+  {
+    company: 'Atelier Solis',
+    sector: 'Fragrance · 4 channels',
+    outcome: '14 hrs saved / wk',
+    metric: '+38% direct launches',
+  },
+  {
+    company: 'Verve Audio',
+    sector: 'Hardware · 5 channels',
+    outcome: '1-day approval cycle',
+    metric: '−34% paid CAC',
+  },
+  {
+    company: 'Kestrel Coffee',
+    sector: 'Subscriptions · 3 channels',
+    outcome: '99.1% on-time slots',
+    metric: '+47% repeat reach',
+  },
+];
+
+export const PRICING_PLANS = [
+  {
+    id: 'solo',
+    name: 'Creator',
+    description: 'For independent founders and flagship personal brands.',
+    monthly: 39,
+    annual: 31,
+    cta: 'Start Creator trial',
+    recommended: false,
+    features: [
+      'Up to 5 social channels',
+      '80 scheduled posts per month',
+      '4-ratio visual safe-zone preview',
+      '90-day reach and UTM analytics',
+    ],
+  },
+  {
+    id: 'studio',
+    name: 'Phonixe Studio',
+    description: 'For brand and growth teams shipping high-craft campaigns weekly.',
+    monthly: 99,
+    annual: 79,
+    cta: 'Start Studio trial',
+    recommended: true,
+    features: [
+      'Up to 15 channels and 8 seats',
+      'Unlimited queue and approval locks',
+      'Frame-locked client review threads',
+      '12-month revenue attribution curves',
+      'Priority publish & Slack digest',
+    ],
+  },
+  {
+    id: 'agency',
+    name: 'Enterprise',
+    description: 'For multi-brand agencies managing separate client stages.',
+    monthly: 249,
+    annual: 199,
+    cta: 'Book Enterprise tour',
+    recommended: false,
+    features: [
+      'Unlimited client workspaces',
+      'White-label client approval links',
+      'Custom roles, SSO, and audit logs',
+      'Dedicated creative onboarding',
+      'Board-ready quarterly PDF memos',
+    ],
+  },
+];
