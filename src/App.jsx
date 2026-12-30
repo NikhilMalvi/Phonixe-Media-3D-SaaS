@@ -26,26 +26,13 @@ function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
-function mixHex(hexA, hexB, t) {
-  const c = clamp(t, 0, 1);
-  const p = (h, i) => parseInt(h.slice(i, i + 2), 16);
-  const lc = (a, b) => Math.round(a + (b - a) * c);
-  return `rgb(${lc(p(hexA, 1), p(hexB, 1))}, ${lc(p(hexA, 3), p(hexB, 3))}, ${lc(p(hexA, 5), p(hexB, 5))})`;
-}
-
-/**
- * Computes aligned in-place 3D deck transition style for scene i at global scroll progress p ∈ [0, 1].
- * Keeps each scene crisp & rock-solid at its plateau while cross-morphing in 3D depth on scroll —
- * giving the unmistakable feel of a locked viewport console rather than a scrolling document!
- */
 function getScenePose(i, p, reducedMotion) {
   const center = i / LAST_IDX;
   const step = 1 / LAST_IDX;
-  const u = (p - center) / step; // -1 incoming, 0 locked dead-center, +1 outgoing
+  const u = (p - center) / step;
   const absU = Math.abs(u);
 
   const isActive = absU < 0.52;
-  // Velvety smoothstep fade curve: rock-solid plateau inside |u| <= 0.28, smooth dissolve out by 0.72
   const raw = absU <= 0.28 ? 1 : clamp(1 - (absU - 0.28) / 0.44, 0, 1);
   const opacity = raw * raw * (3 - 2 * raw);
   const visible = opacity > 0.01;
@@ -85,7 +72,6 @@ export default function App() {
 
   const [webglReady, setWebglReady] = useState(true);
   const [scrollP, setScrollP] = useState(0);
-  const [darkAmt, setDarkAmt] = useState(0);
   const [activeChannelId, setActiveChannelId] = useState(null);
   const [hoveredChannelId, setHoveredChannelId] = useState(null);
   const [orbitMode, setOrbitMode] = useState(false);
@@ -100,7 +86,6 @@ export default function App() {
     planName: 'Phonixe Studio',
   });
 
-  // Live prefers-reduced-motion listener
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     setReducedMotion(mq.matches);
@@ -109,7 +94,6 @@ export default function App() {
     return () => mq.removeEventListener('change', fn);
   }, []);
 
-  // Mount single continuous Three.js WebGLRenderer inside locked viewport
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
@@ -120,7 +104,6 @@ export default function App() {
         channels: CHANNELS,
         onSelectChannel: (cid) => setActiveChannelId(cid),
         onHoverChannel: (cid) => setHoveredChannelId(cid),
-        onDarknessChange: (d) => setDarkAmt(d),
       });
       stageRef.current = controller;
     } catch {
@@ -132,7 +115,6 @@ export default function App() {
     };
   }, []);
 
-  // Native smooth scroll progress driver over the tall invisible #deck-track (800vh)
   useEffect(() => {
     let raf = null;
     const sync = () => {
@@ -157,7 +139,6 @@ export default function App() {
     };
   }, []);
 
-  // Jump effortlessly straight to any aligned scene index (0..7)
   const jumpToScene = useCallback((idx) => {
     const el = trackRef.current;
     if (!el) return;
@@ -166,7 +147,6 @@ export default function App() {
     window.scrollTo({ top: targetY, behavior: 'smooth' });
   }, []);
 
-  // Keyboard arrow navigation between scenes when not typing in an input/textarea
   useEffect(() => {
     const onKey = (e) => {
       const tag = document.activeElement?.tagName;
@@ -231,28 +211,21 @@ export default function App() {
   };
 
   const activeIdx = Math.round(scrollP * LAST_IDX);
-  const darkChrome = darkAmt > 0.35;
-  const stageBg = mixHex('#F3EFE6', '#14110F', darkAmt);
   const inspectedChannel =
     CHANNELS.find((c) => c.id === (hoveredChannelId || activeChannelId)) || CHANNELS[0];
 
-  // Drive live analytics curve progress smoothly when entering Scene 04
   const metricsLocal = clamp(1 - Math.abs(scrollP - 4 / LAST_IDX) / (0.85 / LAST_IDX), 0, 1);
   const analyticsReveal = reducedMotion ? 1 : clamp(metricsLocal * 1.45, 0.25, 1);
 
   const poses = SCENES.map((s) => getScenePose(s.idx, scrollP, reducedMotion));
 
   return (
-    <div id="top" className="bg-[#F3EFE6] text-[#161210]">
-      {/* Invisible tall native scroll driver — 8 full scenes = 800vh!
-          The visual viewport stays completely locked in place while wheel/touch smoothly drives 3D + aligned scene cross-morphs. */}
+    <div id="top" className="bg-[#071426] text-[#F7F3E9]">
+      {/* Invisible 800vh native scroll driver — visual viewport remains locked */}
       <div id="deck-track" ref={trackRef} className="relative h-[800vh] w-full" aria-hidden="true" />
 
-      {/* FIXED LOCKED 100vw × 100svh CINEMA DECK */}
-      <div
-        className="fixed inset-0 z-10 overflow-hidden"
-        style={{ backgroundColor: stageBg }}
-      >
+      {/* FIXED LOCKED 100vw × 100svh CINEMA DECK — ONE continuous Imperial Midnight Sapphire world */}
+      <div className="fixed inset-0 z-10 overflow-hidden sapphire-atmosphere">
         {/* Layer 0: Centered Continuous 3D Sculpted Metallic-Gold Phoenix */}
         <div className="absolute inset-0 z-0">
           {webglReady ? (
@@ -264,21 +237,21 @@ export default function App() {
           )}
         </div>
 
-        {/* Fixed Minimal Top Navbar */}
-        <Navbar dark={darkChrome} onJumpScene={jumpToScene} onOpenAuth={openAuth} />
+        {/* Fixed Minimal Top Navbar — unified sapphire + gold chrome */}
+        <Navbar onJumpScene={jumpToScene} onOpenAuth={openAuth} />
 
-        {/* Scene 00 — Symmetrical Hero (ONLY place showing full wide PHONIXE MEDIA logo lockup!) */}
+        {/* Scene 00 — Symmetrical Hero (ONLY place showing full wide PHONIXE MEDIA lockup) */}
         <section
           aria-hidden={!poses[0].isActive}
           className={`absolute inset-0 z-10 flex flex-col justify-between max-w-[1320px] mx-auto px-6 md:px-10 pt-20 pb-20 ${poses[0].isActive ? 'scene-entered' : ''}`}
           style={poses[0].style}
         >
           <div className={`text-center max-w-3xl mx-auto flex flex-col items-center ${poses[0].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
-            <div className="fade-slot" style={{ '--fade-delay': '40ms' }}>
+            <div className="fade-slot logo-glow" style={{ '--fade-delay': '40ms' }}>
               <PhonixeLogo height={44} />
             </div>
             <h1
-              className="fade-slot font-display font-medium text-[#161210] text-[clamp(2.9rem,5.6vw,5rem)] leading-[0.98] tracking-[-0.025em] mt-3 text-balance"
+              className="fade-slot font-display font-medium text-[#F7F3E9] text-[clamp(2.9rem,5.6vw,5rem)] leading-[0.98] tracking-[-0.025em] mt-3 text-balance"
               style={{ '--fade-delay': '130ms' }}
             >
               Social media, sculpted in motion.
@@ -289,11 +262,11 @@ export default function App() {
 
           <div className={`fade-slot flex flex-col items-center gap-3 ${poses[0].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`} style={{ '--fade-delay': '220ms' }}>
             <div className="flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => openAuth('trial', 'Phonixe Studio')}
-                  className="h-11 px-6 rounded-full bg-[#161210] hover:bg-[#2C241E] text-[#F3EFE6] text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer btn-press shadow-gallery-sm"
-                >
+              <button
+                type="button"
+                onClick={() => openAuth('trial', 'Phonixe Studio')}
+                className="h-11 px-6 rounded-full bg-[#F0C65B] hover:bg-[#F7D884] text-[#081526] text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer btn-press shadow-[0_12px_32px_rgba(2,8,18,0.45)]"
+              >
                 Start a campaign
                 <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -301,8 +274,10 @@ export default function App() {
                 type="button"
                 onClick={toggleOrbit}
                 aria-pressed={orbitMode}
-                className={`h-11 px-5 rounded-full text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer btn-press backdrop-blur-sm ${
-                  orbitMode ? 'bg-[#DFB656] text-[#14110F]' : 'bg-[#FAF7F1]/85 border rule-light text-[#161210] hover:bg-[#FAF7F1]'
+                className={`h-11 px-5 rounded-full text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer btn-press backdrop-blur-md border ${
+                  orbitMode
+                    ? 'bg-[#F2CA66] text-[#081526] border-[#F2CA66]'
+                    : 'bg-[#0B1D36]/65 border-[rgba(242,202,102,0.28)] text-[#F7F3E9] hover:bg-[#12294A]/85'
                 }`}
               >
                 <Compass size={14} strokeWidth={1.5} aria-hidden="true" />
@@ -313,7 +288,7 @@ export default function App() {
                   type="button"
                   onClick={resetStage}
                   aria-label="Reset 3D camera"
-                  className="h-11 w-11 rounded-full bg-[#FAF7F1]/85 border rule-light inline-flex items-center justify-center text-[#161210] cursor-pointer btn-press"
+                  className="h-11 w-11 rounded-full bg-[#0B1D36]/65 border rule-sapphire backdrop-blur-md inline-flex items-center justify-center text-[#F7F3E9] cursor-pointer btn-press"
                 >
                   <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -328,22 +303,24 @@ export default function App() {
                     key={ch.id}
                     type="button"
                     onClick={() => handleSelectChannel(sel ? null : ch.id)}
-                    className={`h-7 px-3 rounded-full text-[12px] font-medium cursor-pointer btn-press ${
-                      sel ? 'bg-[#161210] text-[#F3EFE6]' : 'bg-[#FAF7F1]/80 text-[#4B4239] hover:bg-[#FAF7F1]'
+                    className={`h-7 px-3 rounded-full text-[12px] font-medium cursor-pointer btn-press border backdrop-blur-sm ${
+                      sel
+                        ? 'bg-[#F0C65B] text-[#081526] border-[#F0C65B]'
+                        : 'bg-[#0B1D36]/55 border-[rgba(203,213,228,0.14)] text-[#CBD5E4] hover:text-[#F7F3E9] hover:border-[rgba(242,202,102,0.35)]'
                     }`}
                   >
                     {ch.name}
                   </button>
                 );
               })}
-              <span className="hidden sm:inline font-mono-num text-[12px] text-[#785312] ml-2">
+              <span className="hidden sm:inline font-mono-num text-[12px] text-[#F2CA66] ml-2">
                 {inspectedChannel.name} · {inspectedChannel.metricValue}
               </span>
             </div>
           </div>
         </section>
 
-        {/* Scene 01 — Direct (Espresso Dive Corridor around exact 3D logo bird) */}
+        {/* Scene 01 — Direct (Deep Sapphire Dive Corridor) */}
         <section
           aria-hidden={!poses[1].isActive}
           className={`absolute inset-0 z-10 flex flex-col justify-end ${poses[1].isActive ? 'scene-entered' : ''}`}
@@ -352,19 +329,19 @@ export default function App() {
           <div
             className="w-full pt-28 pb-24"
             style={{
-              background: 'linear-gradient(to top, rgba(20,17,15,0.92) 0%, rgba(20,17,15,0.52) 60%, transparent 100%)',
+              background: 'linear-gradient(to top, rgba(5,14,27,0.92) 0%, rgba(7,20,38,0.48) 58%, transparent 100%)',
             }}
           >
             <div className="max-w-[1320px] mx-auto px-6 md:px-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div>
-                <p className="fade-slot inline-flex items-center gap-2 font-mono-num text-[12px] text-[#EAC773]" style={{ '--fade-delay': '40ms' }}>
+                <p className="fade-slot inline-flex items-center gap-2 font-mono-num text-[12px] text-[#F2CA66]" style={{ '--fade-delay': '40ms' }}>
                   <PhonixeLogo birdOnly height={16} />
                   <span>01 — Direct</span>
                 </p>
-                <h2 className="fade-slot font-display font-medium text-[#F3EFE6] text-[clamp(2.6rem,5.4vw,4.65rem)] leading-[0.99] tracking-[-0.025em] mt-2 max-w-2xl" style={{ '--fade-delay': '130ms' }}>
+                <h2 className="fade-slot font-display font-medium text-[#F7F3E9] text-[clamp(2.6rem,5.4vw,4.65rem)] leading-[0.99] tracking-[-0.025em] mt-2 max-w-2xl" style={{ '--fade-delay': '130ms' }}>
                   Every format aligned to one golden spine.
                 </h2>
-                <p className="fade-slot text-[15px] leading-[1.55] text-[#C8BFAF] mt-3 max-w-md" style={{ '--fade-delay': '220ms' }}>
+                <p className="fade-slot text-[15px] leading-[1.55] text-[#CBD5E4] mt-3 max-w-md" style={{ '--fade-delay': '220ms' }}>
                   Spin your wheel or use the chapter rail. The screen locks neatly into every frame while the logo bird guides you from launch to close.
                 </p>
               </div>
@@ -372,7 +349,7 @@ export default function App() {
                 type="button"
                 onClick={() => jumpToScene(2)}
                 style={{ '--fade-delay': '280ms' }}
-                className={`fade-slot ${poses[1].isActive ? 'pointer-events-auto' : 'pointer-events-none'} h-11 px-5 rounded-full bg-[#F3EFE6] text-[#14110F] hover:bg-white text-[14px] font-medium inline-flex items-center gap-2 self-start md:self-auto cursor-pointer btn-press`}
+                className={`fade-slot ${poses[1].isActive ? 'pointer-events-auto' : 'pointer-events-none'} h-11 px-5 rounded-full bg-[#F0C65B] text-[#081526] hover:bg-[#F7D884] text-[14px] font-medium inline-flex items-center gap-2 self-start md:self-auto cursor-pointer btn-press`}
               >
                 Open studio
                 <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -381,19 +358,19 @@ export default function App() {
           </div>
         </section>
 
-        {/* Scene 02 — Studio Workbench */}
+        {/* Scene 02 — Studio Workbench (Unified Sapphire Glass 1240px frame) */}
         <section
           aria-hidden={!poses[2].isActive}
           className={`absolute inset-0 z-10 flex flex-col items-center justify-start lg:justify-end pb-20 pt-24 overflow-y-auto xl:overflow-hidden ${poses[2].isActive ? 'scene-entered' : ''}`}
           style={poses[2].style}
         >
-          <div className={`w-full max-w-[1260px] px-6 md:px-10 ${poses[2].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
-            <div className="fade-slot text-center mb-4" style={{ '--fade-delay': '50ms' }}>
-              <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#785312]">
+          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${poses[2].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+            <div className="fade-slot text-center mb-5" style={{ '--fade-delay': '50ms' }}>
+              <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#F2CA66]">
                 <PhonixeLogo birdOnly height={14} />
                 <span>02 — Studio workbench</span>
               </p>
-              <h2 className="font-display font-medium text-[#161210] text-[clamp(1.95rem,3.6vw,2.9rem)] tracking-[-0.02em] leading-[1.04] mt-0.5">
+              <h2 className="font-display font-medium text-[#F7F3E9] text-[clamp(2rem,3.4vw,2.75rem)] tracking-[-0.02em] leading-[1.04] mt-0.5">
                 Edit copy, shift slots, lock approvals.
               </h2>
             </div>
@@ -403,19 +380,19 @@ export default function App() {
           </div>
         </section>
 
-        {/* Scene 03 — Craft Details */}
+        {/* Scene 03 — Craft Details (Unified Sapphire Glass Twin Panels) */}
         <section
           aria-hidden={!poses[3].isActive}
           className={`absolute inset-0 z-10 flex flex-col items-center justify-start lg:justify-end pb-20 pt-24 overflow-y-auto xl:overflow-hidden ${poses[3].isActive ? 'scene-entered' : ''}`}
           style={poses[3].style}
         >
-          <div className={`w-full max-w-[1220px] px-6 md:px-10 ${poses[3].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${poses[3].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
             <div className="fade-slot text-center mb-4" style={{ '--fade-delay': '50ms' }}>
-              <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#785312]">
+              <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#F2CA66]">
                 <PhonixeLogo birdOnly height={14} />
                 <span>03 — Craft details</span>
               </p>
-              <h2 className="font-display font-medium text-[#161210] text-[clamp(1.95rem,3.6vw,2.9rem)] tracking-[-0.02em] leading-[1.04] mt-0.5">
+              <h2 className="font-display font-medium text-[#F7F3E9] text-[clamp(2rem,3.4vw,2.75rem)] tracking-[-0.02em] leading-[1.04] mt-0.5">
                 Safe crops, send timing, review & UTM links.
               </h2>
             </div>
@@ -425,84 +402,116 @@ export default function App() {
           </div>
         </section>
 
-        {/* Scene 04 — Metrics Vault */}
+        {/* Scene 04 — Metrics Vault (Unified Sapphire Glass Vitrine) */}
         <section
           aria-hidden={!poses[4].isActive}
           className={`absolute inset-0 z-10 flex flex-col items-center justify-end pb-20 pt-20 overflow-y-auto md:overflow-hidden ${poses[4].isActive ? 'scene-entered' : ''}`}
           style={poses[4].style}
         >
           <div className={`w-full max-w-[1240px] px-6 md:px-10 ${poses[4].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
-            <div className="fade-slot text-center mb-4" style={{ '--fade-delay': '50ms' }}>
-              <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#EAC773]">
+            <div className="fade-slot text-center mb-5" style={{ '--fade-delay': '50ms' }}>
+              <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#F2CA66]">
                 <PhonixeLogo birdOnly height={14} />
                 <span>04 — Reach & attribution</span>
               </p>
-              <h2 className="font-display font-medium text-[#F3EFE6] text-[clamp(1.95rem,3.6vw,2.9rem)] tracking-[-0.02em] leading-[1.04] mt-0.5">
+              <h2 className="font-display font-medium text-[#F7F3E9] text-[clamp(2rem,3.4vw,2.75rem)] tracking-[-0.02em] leading-[1.04] mt-0.5">
                 Proof that organic craft moves revenue.
               </h2>
             </div>
-            <div className="fade-slot bg-[#14110F]/92 backdrop-blur-sm rounded-[24px] p-6 md:p-8 border border-[rgba(243,239,230,0.10)]" style={{ '--fade-delay': '170ms' }}>
+            <div className="fade-slot vitrine p-6 md:p-8 relative overflow-hidden" style={{ '--fade-delay': '170ms' }}>
+              <span className="gold-crest" aria-hidden="true" />
               <AnalyticsEngine revealProgress={analyticsReveal} />
             </div>
           </div>
         </section>
 
-        {/* Scene 05 — Client Proof */}
+        {/* Scene 05 — Client Proof (Cohesive Sapphire Glass Editorial Split) */}
         <section
           aria-hidden={!poses[5].isActive}
-          className={`absolute inset-0 z-10 flex flex-col items-center justify-end pb-22 pt-20 overflow-y-auto md:overflow-hidden ${poses[5].isActive ? 'scene-entered' : ''}`}
+          className={`absolute inset-0 z-10 flex flex-col items-center justify-end pb-20 pt-20 overflow-y-auto md:overflow-hidden ${poses[5].isActive ? 'scene-entered' : ''}`}
           style={poses[5].style}
         >
-          <div className={`w-full max-w-[1140px] px-6 md:px-10 ${poses[5].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
-            <div className="fade-slot bg-[#FAF7F1]/96 backdrop-blur-sm rounded-[28px] p-8 md:p-12 shadow-gallery" style={{ '--fade-delay': '60ms' }}>
-              <p className="inline-flex items-center gap-1.5 font-mono-num text-[12px] text-[#785312]">
-                <PhonixeLogo birdOnly height={15} />
-                <span>05 — Client note</span>
+          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${poses[5].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+            <div className="fade-slot text-center mb-5" style={{ '--fade-delay': '50ms' }}>
+              <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#F2CA66]">
+                <PhonixeLogo birdOnly height={14} />
+                <span>05 — Client proof</span>
               </p>
-              <blockquote className="fade-slot font-display font-medium text-[#161210] text-[clamp(2rem,4vw,3.4rem)] leading-[1.08] tracking-[-0.02em] mt-4 max-w-4xl" style={{ '--fade-delay': '150ms' }}>
-                “Phonixe Media replaced a chaotic launch folder with one quiet room our founders open every Monday.”
-              </blockquote>
-              <p className="fade-slot mt-5 text-[14px] text-[#4B4239]" style={{ '--fade-delay': '210ms' }}>
-                <span className="font-medium text-[#161210]">Nadia Okafor</span> · Brand Director, Atelier Solis
-              </p>
+              <h2 className="font-display font-medium text-[#F7F3E9] text-[clamp(2rem,3.4vw,2.75rem)] tracking-[-0.02em] leading-[1.04] mt-0.5">
+                Teams who traded chaos for calm.
+              </h2>
+            </div>
 
-              <div className="fade-slot mt-10 pt-7 border-t rule-light grid grid-cols-1 md:grid-cols-3 gap-8" style={{ '--fade-delay': '280ms' }}>
-                {CUSTOMER_OUTCOMES.map((row) => (
-                  <div key={row.company}>
-                    <p className="font-display text-[23px] font-medium text-[#161210]">{row.company}</p>
-                    <p className="text-[12px] text-[#685E53] mt-0.5">{row.sector}</p>
-                    <p className="font-mono-num text-[17px] font-medium text-[#785312] mt-3">{row.outcome}</p>
-                    <p className="font-mono-num text-[12px] text-[#1A5C45] mt-0.5">{row.metric}</p>
+            <div className="fade-slot vitrine overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative" style={{ '--fade-delay': '150ms' }}>
+              <span className="gold-crest" aria-hidden="true" />
+              <div className="lg:col-span-7 p-8 md:p-11 flex flex-col justify-between">
+                <div className="border-l-2 border-[#F2CA66] pl-6">
+                  <blockquote className="font-display font-medium text-[#F7F3E9] text-[clamp(1.85rem,3.2vw,2.85rem)] leading-[1.12] tracking-[-0.02em]">
+                    “Phonixe Media replaced a chaotic launch folder with one quiet room our founders open every Monday.”
+                  </blockquote>
+                </div>
+                <div className="mt-8 pt-5 border-t rule-sapphire flex flex-wrap items-center justify-between gap-3 text-[13px]">
+                  <div>
+                    <p className="font-medium text-[#F7F3E9]">Nadia Okafor</p>
+                    <p className="text-[#98A9C2] mt-0.5">Brand Director, Atelier Solis</p>
                   </div>
-                ))}
+                  <span className="font-mono-num text-[11px] text-[#F2CA66]">4 channels · Q4 launch</span>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 bg-[#06101F]/48 border-t lg:border-t-0 lg:border-l rule-sapphire p-7 md:p-9 flex flex-col justify-center">
+                <p className="font-mono-num text-[11px] text-[#98A9C2] pb-3 border-b rule-subtle">
+                  Measured outcomes
+                </p>
+                <div className="divide-y divide-[rgba(203,213,228,0.08)]">
+                  {CUSTOMER_OUTCOMES.map((row, idx) => (
+                    <div key={row.company} className="py-5 first:pt-5 last:pb-1 flex items-center justify-between gap-4">
+                      <div>
+                        <p className="font-mono-num text-[11px] text-[#98A9C2] mb-0.5">0{idx + 1}</p>
+                        <p className="font-display text-[24px] font-medium leading-[1.1] text-[#F7F3E9]">
+                          {row.company}
+                        </p>
+                        <p className="text-[12px] text-[#98A9C2] mt-1">{row.sector}</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="font-mono-num text-[15px] font-medium text-[#F2CA66] tabular-nums">
+                          {row.outcome}
+                        </p>
+                        <p className="font-mono-num text-[12px] text-[#57D6A3] mt-1 tabular-nums">
+                          {row.metric}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Scene 06 — Plans */}
+        {/* Scene 06 — Plans (Unified Sapphire Glass Trio — zero jarring black/white clash) */}
         <section
           aria-hidden={!poses[6].isActive}
           className={`absolute inset-0 z-10 flex flex-col items-center justify-end pb-20 pt-20 overflow-y-auto md:overflow-hidden ${poses[6].isActive ? 'scene-entered' : ''}`}
           style={poses[6].style}
         >
-          <div className={`w-full max-w-[1220px] px-6 md:px-10 ${poses[6].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${poses[6].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
             <div className="fade-slot flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5" style={{ '--fade-delay': '50ms' }}>
               <div>
-                <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#785312]">
+                <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#F2CA66]">
                   <PhonixeLogo birdOnly height={14} />
                   <span>06 — Plans</span>
                 </p>
-                <h2 className="font-display font-medium text-[#161210] text-[clamp(1.95rem,3.6vw,2.9rem)] tracking-[-0.02em] leading-[1.04] mt-0.5">
+                <h2 className="font-display font-medium text-[#F7F3E9] text-[clamp(2rem,3.4vw,2.75rem)] tracking-[-0.02em] leading-[1.04] mt-0.5">
                   Simple pricing for flagship teams.
                 </h2>
               </div>
-              <div className="inline-flex items-center p-1 rounded-full bg-[#FAF7F1] shadow-gallery-sm self-start" role="group" aria-label="Billing interval">
+              <div className="inline-flex items-center p-1 rounded-full bg-[#06101F]/70 border rule-sapphire backdrop-blur-md self-start" role="group" aria-label="Billing interval">
                 <button
                   type="button"
                   onClick={() => setBilling('monthly')}
                   className={`h-8 px-4 rounded-full text-[12px] font-medium cursor-pointer btn-press ${
-                    billing === 'monthly' ? 'bg-[#161210] text-[#F3EFE6]' : 'text-[#4B4239]'
+                    billing === 'monthly' ? 'bg-[#F0C65B] text-[#081526]' : 'text-[#CBD5E4] hover:text-[#F7F3E9]'
                   }`}
                 >
                   Monthly
@@ -511,10 +520,10 @@ export default function App() {
                   type="button"
                   onClick={() => setBilling('annual')}
                   className={`h-8 px-4 rounded-full text-[12px] font-medium cursor-pointer btn-press ${
-                    billing === 'annual' ? 'bg-[#161210] text-[#F3EFE6]' : 'text-[#4B4239]'
+                    billing === 'annual' ? 'bg-[#F0C65B] text-[#081526]' : 'text-[#CBD5E4] hover:text-[#F7F3E9]'
                   }`}
                 >
-                  Annual <span className={`font-mono-num ml-1 ${billing === 'annual' ? 'text-[#EAC773]' : 'text-[#785312]'}`}>−20%</span>
+                  Annual <span className={`font-mono-num ml-1 ${billing === 'annual' ? 'text-[#081526]' : 'text-[#F2CA66]'}`}>−20%</span>
                 </button>
               </div>
             </div>
@@ -527,30 +536,36 @@ export default function App() {
                   <article
                     key={plan.id}
                     style={{ '--fade-delay': `${130 + pIdx * 80}ms` }}
-                    className={`fade-slot rounded-[22px] p-6 flex flex-col justify-between ${
-                      featured
-                        ? 'bg-[#14110F] text-[#F3EFE6] shadow-espresso'
-                        : 'bg-[#FAF7F1] text-[#161210] shadow-gallery'
+                    className={`fade-slot p-7 flex flex-col justify-between relative overflow-hidden ${
+                      featured ? 'vitrine-featured' : 'vitrine'
                     }`}
                   >
+                    {featured && <span className="gold-crest" aria-hidden="true" />}
                     <div>
                       <div className="flex items-center justify-between">
-                        <h3 className="font-display text-[25px] font-medium tracking-[-0.02em]">{plan.name}</h3>
-                        {featured && <span className="font-mono-num text-[11px] text-[#EAC773]">Flagship</span>}
+                        <span className="font-mono-num text-[11px] text-[#98A9C2]">0{pIdx + 1}</span>
+                        {featured && (
+                          <span className="font-mono-num text-[11px] text-[#F2CA66] bg-[#F2CA66]/14 px-2.5 py-0.5 rounded-full">
+                            Flagship
+                          </span>
+                        )}
                       </div>
-                      <p className={`text-[13px] leading-[1.5] mt-1.5 ${featured ? 'text-[#C8BFAF]' : 'text-[#4B4239]'}`}>
+                      <h3 className="font-display text-[28px] font-medium tracking-[-0.02em] mt-2 leading-[1.08] text-[#F7F3E9]">
+                        {plan.name}
+                      </h3>
+                      <p className="text-[13px] leading-[1.5] mt-1.5 text-[#CBD5E4]">
                         {plan.description}
                       </p>
-                      <div className="mt-5 flex items-baseline gap-1">
-                        <span className="font-display text-[46px] font-medium leading-none tracking-[-0.03em] tabular-nums">
+                      <div className="mt-6 flex items-baseline gap-1.5 text-[#F7F3E9]">
+                        <span className="font-display text-[48px] font-medium leading-none tracking-[-0.025em] tabular-nums">
                           ${price}
                         </span>
-                        <span className={`text-[13px] ${featured ? 'text-[#9E9382]' : 'text-[#685E53]'}`}>/ month</span>
+                        <span className="text-[13px] text-[#98A9C2]">/ month</span>
                       </div>
-                      <ul className={`mt-5 pt-4 border-t space-y-2.5 text-[13px] ${featured ? 'rule-dark text-[#F3EFE6]' : 'rule-light text-[#2A231E]'}`}>
+                      <ul className="mt-5 pt-5 border-t rule-sapphire space-y-2.5 text-[13px] text-[#E4ECF7]">
                         {plan.features.slice(0, 4).map((feat) => (
                           <li key={feat} className="flex items-start gap-2.5">
-                            <Check size={15} strokeWidth={1.75} className={`shrink-0 mt-0.5 ${featured ? 'text-[#EAC773]' : 'text-[#785312]'}`} aria-hidden="true" />
+                            <Check size={15} strokeWidth={1.75} className="shrink-0 mt-0.5 text-[#F2CA66]" aria-hidden="true" />
                             <span>{feat}</span>
                           </li>
                         ))}
@@ -560,8 +575,10 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => openAuth('trial', plan.name)}
-                      className={`mt-6 w-full h-11 rounded-full text-[13px] font-medium cursor-pointer btn-press ${
-                        featured ? 'bg-[#DFB656] hover:bg-[#EED082] text-[#14110F]' : 'bg-[#161210] hover:bg-[#2C241E] text-[#F3EFE6]'
+                      className={`mt-7 w-full h-11 rounded-full text-[13px] font-medium cursor-pointer btn-press ${
+                        featured
+                          ? 'bg-[#F0C65B] hover:bg-[#F7D884] text-[#081526]'
+                          : 'bg-[#17365F]/70 hover:bg-[#21487B] border rule-sapphire text-[#F7F3E9]'
                       }`}
                     >
                       {plan.cta}
@@ -573,22 +590,22 @@ export default function App() {
           </div>
         </section>
 
-        {/* Scene 07 — Launch Finale & Compact Footer (logo bird icon only!) */}
+        {/* Scene 07 — Launch Finale & Compact Footer */}
         <footer
           aria-hidden={!poses[7].isActive}
-          className={`espresso-band absolute inset-0 z-10 flex flex-col justify-between max-w-[1320px] mx-auto px-6 md:px-10 pt-24 pb-20 ${poses[7].isActive ? 'scene-entered' : ''}`}
+          className={`absolute inset-0 z-10 flex flex-col justify-between max-w-[1320px] mx-auto px-6 md:px-10 pt-24 pb-20 ${poses[7].isActive ? 'scene-entered' : ''}`}
           style={poses[7].style}
         >
           <div className="flex-1 flex items-center">
             <div className={`max-w-xl ${poses[7].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
-              <p className="fade-slot inline-flex items-center gap-2 font-mono-num text-[12px] text-[#EAC773]" style={{ '--fade-delay': '40ms' }}>
+              <p className="fade-slot inline-flex items-center gap-2 font-mono-num text-[12px] text-[#F2CA66]" style={{ '--fade-delay': '40ms' }}>
                 <PhonixeLogo birdOnly height={16} />
                 <span>07 — Launch · 360° Complete</span>
               </p>
-              <h2 className="fade-slot font-display font-medium text-[#F3EFE6] text-[clamp(2.8rem,5.4vw,4.7rem)] leading-[0.98] tracking-[-0.025em] mt-3" style={{ '--fade-delay': '130ms' }}>
+              <h2 className="fade-slot font-display font-medium text-[#F7F3E9] text-[clamp(2.8rem,5.4vw,4.7rem)] leading-[0.98] tracking-[-0.025em] mt-3" style={{ '--fade-delay': '130ms' }}>
                 Launch next month in one afternoon.
               </h2>
-              <p className="fade-slot text-[16px] leading-[1.55] text-[#C8BFAF] mt-4 max-w-md" style={{ '--fade-delay': '210ms' }}>
+              <p className="fade-slot text-[16px] leading-[1.55] text-[#CBD5E4] mt-4 max-w-md" style={{ '--fade-delay': '210ms' }}>
                 Start a 14-day preview with five channels, frame-locked approvals, and live attribution curves.
               </p>
 
@@ -601,44 +618,38 @@ export default function App() {
                   value={footerEmail}
                   onChange={(e) => setFooterEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="flex-1 h-12 px-5 rounded-full bg-[#1C1815] text-[14px] text-[#F3EFE6] placeholder:text-[#9E9382] border rule-dark"
+                  className="flex-1 h-12 px-5 rounded-full bg-[#0B1D36]/75 backdrop-blur-md text-[14px] text-[#F7F3E9] placeholder:text-[#98A9C2] border rule-sapphire"
                 />
                 <button
                   type="submit"
-                  className="h-12 px-6 rounded-full bg-[#F3EFE6] hover:bg-white text-[#14110F] text-[14px] font-medium shrink-0 cursor-pointer btn-press"
+                  className="h-12 px-6 rounded-full bg-[#F0C65B] hover:bg-[#F7D884] text-[#081526] text-[14px] font-medium shrink-0 cursor-pointer btn-press"
                 >
                   Start free trial
                 </button>
               </form>
-              {footerErr && <p role="alert" className="mt-2.5 text-[13px] text-[#EAC773]">{footerErr}</p>}
-              {footerMsg && <p role="status" className="mt-2.5 text-[13px] text-[#67CFA4]">{footerMsg}</p>}
+              {footerErr && <p role="alert" className="mt-2.5 text-[13px] text-[#F2CA66]">{footerErr}</p>}
+              {footerMsg && <p role="status" className="mt-2.5 text-[13px] text-[#57D6A3]">{footerMsg}</p>}
             </div>
           </div>
 
-          <div className={`pt-6 border-t rule-dark flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${poses[7].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <div className={`pt-6 border-t rule-sapphire flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${poses[7].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
             <div className="flex items-center gap-3">
               <PhonixeLogo birdOnly height={22} />
-              <span className="text-[12px] text-[#9E9382]">© 2026 Phonixe Media</span>
+              <span className="text-[12px] text-[#98A9C2]">© 2026 Phonixe Media</span>
             </div>
             <button
               type="button"
               onClick={() => jumpToScene(0)}
-              className="font-mono-num text-[12px] text-[#EAC773] hover:text-[#F3EFE6] cursor-pointer text-left sm:text-right"
+              className="font-mono-num text-[12px] text-[#F2CA66] hover:text-[#F7F3E9] cursor-pointer text-left sm:text-right"
             >
               Back to 00 Stage ↑
             </button>
           </div>
         </footer>
 
-        {/* Bottom Centered Locked Deck Progress Rail */}
+        {/* Bottom Centered Locked Deck Progress Rail — unified sapphire glass */}
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-24px)]">
-          <div
-            className={`relative flex items-center gap-1 px-2.5 h-10 rounded-full backdrop-blur-md shadow-gallery-sm overflow-x-auto ${
-              darkChrome
-                ? 'bg-[#1C1815]/95 text-[#C8BFAF] border border-[rgba(243,239,230,0.14)]'
-                : 'bg-[#FAF7F1]/95 text-[#4B4239] border border-[rgba(22,18,16,0.10)]'
-            }`}
-          >
+          <div className="relative flex items-center gap-1 px-2.5 h-10 rounded-full backdrop-blur-xl overflow-x-auto bg-[#071426]/80 text-[#CBD5E4] border border-[rgba(242,202,102,0.22)] shadow-[0_14px_38px_rgba(2,8,18,0.55)]">
             {SCENES.map((s) => {
               const active = activeIdx === s.idx;
               return (
@@ -648,11 +659,7 @@ export default function App() {
                   onClick={() => jumpToScene(s.idx)}
                   aria-current={active ? 'true' : undefined}
                   className={`shrink-0 h-7 px-2.5 rounded-full text-[11px] font-medium cursor-pointer btn-press ${
-                    active
-                      ? darkChrome
-                        ? 'bg-[#EAC773] text-[#14110F]'
-                        : 'bg-[#161210] text-[#F3EFE6]'
-                      : 'opacity-75 hover:opacity-100'
+                    active ? 'bg-[#F0C65B] text-[#081526]' : 'opacity-80 hover:opacity-100 hover:text-[#F7F3E9]'
                   }`}
                 >
                   <span className="font-mono-num mr-1 hidden sm:inline">{s.num}</span>
@@ -660,17 +667,13 @@ export default function App() {
                 </button>
               );
             })}
-            <span
-              className={`hidden md:inline shrink-0 pl-2 pr-1 font-mono-num text-[11px] ${
-                darkChrome ? 'text-[#EAC773]' : 'text-[#785312]'
-              }`}
-            >
+            <span className="hidden md:inline shrink-0 pl-2 pr-1 font-mono-num text-[11px] text-[#F2CA66]">
               {String(Math.round(scrollP * 100)).padStart(2, '0')}%
             </span>
           </div>
         </div>
 
-        {/* Minimal Vertical Right-Edge Depth Track (shows 00 -> 07 progress silently) */}
+        {/* Minimal Vertical Right-Edge Depth Track */}
         <div
           aria-hidden="true"
           className="hidden lg:flex fixed right-6 top-1/2 -translate-y-1/2 z-30 flex-col items-center gap-2 pointer-events-none"
@@ -684,9 +687,7 @@ export default function App() {
                 style={{
                   width: '3px',
                   height: active ? '22px' : '6px',
-                  backgroundColor: active
-                    ? darkChrome ? '#EAC773' : '#785312'
-                    : darkChrome ? 'rgba(243,239,230,0.22)' : 'rgba(22,18,16,0.16)',
+                  backgroundColor: active ? '#F2CA66' : 'rgba(203, 213, 228, 0.24)',
                 }}
               />
             );

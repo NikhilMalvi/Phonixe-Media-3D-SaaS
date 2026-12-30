@@ -9,7 +9,7 @@ const NAV_ITEMS = [
   { idx: 6, label: 'Plans' },
 ];
 
-export function Navbar({ dark = false, onJumpScene, onOpenAuth }) {
+export function Navbar({ onJumpScene, onOpenAuth }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export function Navbar({ dark = false, onJumpScene, onOpenAuth }) {
         <button
           type="button"
           onClick={() => onJumpScene?.(0)}
-          className="inline-flex items-center py-1 cursor-pointer"
+          className="inline-flex items-center py-1 cursor-pointer logo-glow"
           aria-label="Phonixe Media home"
         >
           <PhonixeLogo birdOnly height={30} />
@@ -36,11 +36,7 @@ export function Navbar({ dark = false, onJumpScene, onOpenAuth }) {
               key={item.label}
               type="button"
               onClick={() => onJumpScene?.(item.idx)}
-              className={`text-[14px] font-medium cursor-pointer transition-colors duration-150 ${
-                dark
-                  ? 'text-[#C8BFAF] hover:text-[#F3EFE6]'
-                  : 'text-[#4B4239] hover:text-[#161210]'
-              }`}
+              className="text-[14px] font-medium cursor-pointer transition-colors duration-150 text-[#CBD5E4] hover:text-[#F7F3E9]"
             >
               {item.label}
             </button>
@@ -51,20 +47,14 @@ export function Navbar({ dark = false, onJumpScene, onOpenAuth }) {
           <button
             type="button"
             onClick={() => onOpenAuth('signin')}
-            className={`text-[14px] font-medium px-2 py-1.5 cursor-pointer btn-press ${
-              dark ? 'text-[#C8BFAF] hover:text-[#F3EFE6]' : 'text-[#4B4239] hover:text-[#161210]'
-            }`}
+            className="text-[14px] font-medium px-2 py-1.5 cursor-pointer btn-press text-[#CBD5E4] hover:text-[#F7F3E9]"
           >
             Sign in
           </button>
           <button
             type="button"
             onClick={() => onOpenAuth('trial', 'Phonixe Studio')}
-            className={`h-9 px-4 rounded-full text-[13px] font-medium cursor-pointer btn-press ${
-              dark
-                ? 'bg-[#F3EFE6] text-[#14110F] hover:bg-white'
-                : 'bg-[#161210] text-white hover:bg-[#2C241E]'
-            }`}
+            className="h-9 px-4 rounded-full text-[13px] font-medium cursor-pointer btn-press bg-[#F0C65B] text-[#081526] hover:bg-[#F7D884]"
           >
             Start trial
           </button>
@@ -76,9 +66,7 @@ export function Navbar({ dark = false, onJumpScene, onOpenAuth }) {
           aria-expanded={menuOpen}
           aria-controls="mobile-nav"
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          className={`md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full cursor-pointer ${
-            dark ? 'text-[#F3EFE6] hover:bg-white/10' : 'text-[#161210] hover:bg-black/5'
-          }`}
+          className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full cursor-pointer text-[#F7F3E9] hover:bg-white/10"
         >
           {menuOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
         </button>
@@ -87,37 +75,30 @@ export function Navbar({ dark = false, onJumpScene, onOpenAuth }) {
       {menuOpen && (
         <div
           id="mobile-nav"
-          className={`md:hidden border-b px-6 py-5 space-y-2 backdrop-blur-md ${
-            dark
-              ? 'bg-[#14110F]/96 border-[rgba(243,239,230,0.10)] text-[#F3EFE6]'
-              : 'bg-[#F3EFE6]/96 border-[rgba(22,18,16,0.08)] text-[#161210]'
-          }`}
+          className="md:hidden border-b px-6 py-5 space-y-2 backdrop-blur-xl bg-[#071426]/95 border-[rgba(242,202,102,0.18)] text-[#F7F3E9]"
         >
           {NAV_ITEMS.map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={() => { setMenuOpen(false); onJumpScene?.(item.idx); }}
-              className="block w-full text-left py-2 text-[16px] font-medium cursor-pointer"
+              className="block w-full text-left py-2 text-[16px] font-medium cursor-pointer text-[#CBD5E4] hover:text-[#F7F3E9]"
             >
               {item.label}
             </button>
           ))}
-          <div className="pt-4 mt-2 border-t flex gap-3" style={{ borderColor: dark ? 'rgba(243,239,230,0.12)' : 'rgba(22,18,16,0.10)' }}>
+          <div className="pt-4 mt-2 border-t rule-sapphire flex gap-3">
             <button
               type="button"
               onClick={() => { setMenuOpen(false); onOpenAuth('signin'); }}
-              className="flex-1 h-10 rounded-full border text-[14px] font-medium cursor-pointer"
-              style={{ borderColor: dark ? 'rgba(243,239,230,0.22)' : 'rgba(22,18,16,0.18)' }}
+              className="flex-1 h-10 rounded-full border rule-sapphire text-[14px] font-medium cursor-pointer text-[#F7F3E9]"
             >
               Sign in
             </button>
             <button
               type="button"
               onClick={() => { setMenuOpen(false); onOpenAuth('trial', 'Phonixe Studio'); }}
-              className={`flex-1 h-10 rounded-full text-[14px] font-medium cursor-pointer ${
-                dark ? 'bg-[#F3EFE6] text-[#14110F]' : 'bg-[#161210] text-[#F3EFE6]'
-              }`}
+              className="flex-1 h-10 rounded-full text-[14px] font-medium cursor-pointer bg-[#F0C65B] text-[#081526]"
             >
               Start trial
             </button>

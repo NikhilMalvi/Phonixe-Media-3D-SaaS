@@ -23,8 +23,8 @@ function makeTex(canvas, maxAniso) {
 }
 
 /**
- * Generates crisp, editorial, Swiss-gallery social device screen textures
- * for the floating 3D campaign artifacts orbiting the metallic-gold Phoenix.
+ * Generates cohesive Imperial Midnight Sapphire & 24K Liquid Gold
+ * screen textures for all 5 floating 3D campaign devices orbiting the Phoenix.
  */
 export function createDeviceScreenTexture(channel, maxAniso = 4) {
   const isWide = channel.id === 'youtube';
@@ -35,22 +35,28 @@ export function createDeviceScreenTexture(channel, maxAniso = 4) {
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  // Haute travertine silk & rich obsidian noir editorial cards
-  const darkCard = channel.id === 'tiktok' || channel.id === 'youtube';
-  ctx.fillStyle = darkCard ? '#1C1815' : '#F6F1E8';
+  // Cohesive Midnight Sapphire glass card palette — alternating tonal depth, zero jarring white slabs
+  const elevatedTone = channel.id === 'instagram' || channel.id === 'x';
+  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+  if (elevatedTone) {
+    bgGrad.addColorStop(0, '#122A4C');
+    bgGrad.addColorStop(1, '#09182E');
+  } else {
+    bgGrad.addColorStop(0, '#0E223E');
+    bgGrad.addColorStop(1, '#061121');
+  }
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, w, h);
 
-  if (darkCard) {
-    ctx.strokeStyle = 'rgba(234, 199, 115, 0.48)';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(3, 3, w - 6, h - 6);
-  }
+  ctx.strokeStyle = 'rgba(242, 202, 102, 0.52)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, w - 6, h - 6);
 
-  ctx.fillStyle = darkCard ? '#F3EFE6' : '#161210';
+  ctx.fillStyle = '#F7F3E9';
   ctx.font = '600 28px "Cormorant Garamond", Georgia, serif';
   ctx.fillText(channel.name, 30, 52);
 
-  ctx.fillStyle = darkCard ? '#EAC773' : '#785312';
+  ctx.fillStyle = '#F2CA66';
   ctx.font = '500 17px "IBM Plex Mono", ui-monospace, monospace';
   ctx.textAlign = 'right';
   ctx.fillText(channel.bestTime, w - 30, 50);
@@ -67,116 +73,121 @@ export function createDeviceScreenTexture(channel, maxAniso = 4) {
   ctx.clip();
 
   if (channel.id === 'instagram') {
-    // Editorial sunlit luxury bottle composition
     const g = ctx.createLinearGradient(ax, ay, ax + aw, ay + ah);
-    g.addColorStop(0, '#EFE9DC');
-    g.addColorStop(1, '#DFD5C0');
+    g.addColorStop(0, '#183760');
+    g.addColorStop(1, '#081529');
     ctx.fillStyle = g;
     ctx.fillRect(ax, ay, aw, ah);
-    // Sun shaft
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillStyle = 'rgba(242, 202, 102, 0.14)';
     ctx.beginPath();
     ctx.moveTo(ax, ay);
-    ctx.lineTo(ax + aw * 0.58, ay);
-    ctx.lineTo(ax + aw * 0.24, ay + ah);
+    ctx.lineTo(ax + aw * 0.62, ay);
+    ctx.lineTo(ax + aw * 0.22, ay + ah);
     ctx.lineTo(ax, ay + ah);
     ctx.closePath();
     ctx.fill();
-    // Pedestal
-    ctx.fillStyle = '#C9BBA0';
+    ctx.fillStyle = '#0D213D';
     ctx.fillRect(ax, ay + ah * 0.72, aw, ah * 0.28);
-    // Obsidian noir & 24K gold sculptural bottle
-    ctx.fillStyle = '#14110F';
+    // Obsidian & 24K gold luxury bottle silhouette
+    ctx.fillStyle = '#050D1A';
     roundRect(ctx, ax + aw * 0.34, ay + ah * 0.28, aw * 0.32, ah * 0.48, 12);
     ctx.fill();
-    ctx.fillStyle = '#DFB656';
+    ctx.strokeStyle = 'rgba(242, 202, 102, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#F2CA66';
     roundRect(ctx, ax + aw * 0.42, ay + ah * 0.16, aw * 0.16, ah * 0.14, 4);
     ctx.fill();
-    ctx.fillStyle = '#F3EFE6';
+    ctx.fillStyle = '#F7F3E9';
     roundRect(ctx, ax + aw * 0.39, ay + ah * 0.42, aw * 0.22, ah * 0.18, 4);
     ctx.fill();
-    ctx.fillStyle = '#161210';
-    ctx.font = '600 16px "Cormorant Garamond", Georgia, serif';
+    ctx.fillStyle = '#081526';
+    ctx.font = '600 17px "Cormorant Garamond", Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText('SOLIS', ax + aw * 0.5, ay + ah * 0.525);
     ctx.textAlign = 'left';
   } else if (channel.id === 'tiktok') {
     const g = ctx.createLinearGradient(ax, ay, ax, ay + ah);
-    g.addColorStop(0, '#261F17');
-    g.addColorStop(1, '#100D0B');
+    g.addColorStop(0, '#143055');
+    g.addColorStop(1, '#06101F');
     ctx.fillStyle = g;
     ctx.fillRect(ax, ay, aw, ah);
-    ctx.fillStyle = '#DFB656';
+    ctx.strokeStyle = 'rgba(242,202,102,0.34)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(ax + aw * 0.5, ay + ah * 0.45, 76, 0, Math.PI * 2);
+    ctx.arc(ax + aw * 0.5, ay + ah * 0.45, 98, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#F0C65B';
+    ctx.beginPath();
+    ctx.arc(ax + aw * 0.5, ay + ah * 0.45, 72, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#14110F';
+    ctx.fillStyle = '#081526';
     ctx.beginPath();
-    ctx.moveTo(ax + aw * 0.5 - 16, ay + ah * 0.45 - 24);
-    ctx.lineTo(ax + aw * 0.5 + 26, ay + ah * 0.45);
-    ctx.lineTo(ax + aw * 0.5 - 16, ay + ah * 0.45 + 24);
+    ctx.moveTo(ax + aw * 0.5 - 15, ay + ah * 0.45 - 22);
+    ctx.lineTo(ax + aw * 0.5 + 24, ay + ah * 0.45);
+    ctx.lineTo(ax + aw * 0.5 - 15, ay + ah * 0.45 + 22);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = 'rgba(243,239,230,0.22)';
+    ctx.fillStyle = 'rgba(203,213,228,0.20)';
     ctx.fillRect(ax + 24, ay + ah - 28, aw - 48, 4);
-    ctx.fillStyle = '#EAC773';
+    ctx.fillStyle = '#F2CA66';
     ctx.fillRect(ax + 24, ay + ah - 28, (aw - 48) * 0.72, 4);
-    ctx.fillStyle = '#F3EFE6';
+    ctx.fillStyle = '#F7F3E9';
     ctx.font = '500 15px "IBM Plex Mono", ui-monospace, monospace';
     ctx.fillText('REEL · 0:20 · 4K', ax + 24, ay + 36);
   } else if (channel.id === 'linkedin') {
-    ctx.fillStyle = '#14110F';
+    ctx.fillStyle = '#061121';
     ctx.fillRect(ax, ay, aw, ah);
-    ctx.fillStyle = '#EAC773';
+    ctx.fillStyle = '#F2CA66';
     ctx.font = '500 14px "IBM Plex Mono", ui-monospace, monospace';
     ctx.fillText('QUARTERLY BRIEF', ax + 26, ay + 40);
-    ctx.fillStyle = '#F3EFE6';
+    ctx.fillStyle = '#F7F3E9';
     ctx.font = '600 38px "Cormorant Garamond", Georgia, serif';
     ctx.fillText('CAC fell 34%', ax + 26, ay + 96);
     ctx.fillText('from organic', ax + 26, ay + 134);
     const bars = [82, 108, 128, 146, 178, 212];
     bars.forEach((bh, i) => {
-      ctx.fillStyle = i === 5 ? '#DFB656' : '#3E362E';
+      ctx.fillStyle = i === 5 ? '#F0C65B' : '#264974';
       roundRect(ctx, ax + 26 + i * 62, ay + ah - 32 - bh, 42, bh, 6);
       ctx.fill();
     });
   } else if (channel.id === 'youtube') {
     const g = ctx.createLinearGradient(ax, ay, ax + aw, ay + ah);
-    g.addColorStop(0, '#261F17');
-    g.addColorStop(1, '#100D0B');
+    g.addColorStop(0, '#16355E');
+    g.addColorStop(1, '#06101F');
     ctx.fillStyle = g;
     ctx.fillRect(ax, ay, aw, ah);
-    ctx.strokeStyle = 'rgba(234,199,115,0.4)';
+    ctx.strokeStyle = 'rgba(242,202,102,0.42)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(ax + aw * 0.5, ay + ah * 0.5, 92, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = '#DFB656';
+    ctx.fillStyle = '#F0C65B';
     ctx.beginPath();
     ctx.arc(ax + aw * 0.5, ay + ah * 0.5, 44, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#14110F';
+    ctx.fillStyle = '#081526';
     ctx.beginPath();
     ctx.moveTo(ax + aw * 0.5 - 10, ay + ah * 0.5 - 16);
     ctx.lineTo(ax + aw * 0.5 + 18, ay + ah * 0.5);
     ctx.lineTo(ax + aw * 0.5 - 10, ay + ah * 0.5 + 16);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#F3EFE6';
+    ctx.fillStyle = '#F7F3E9';
     ctx.font = '500 18px "IBM Plex Mono", ui-monospace, monospace';
     ctx.fillText('FILM · 10:12', ax + 28, ay + ah - 24);
   } else {
-    ctx.fillStyle = '#EAE3D5';
+    ctx.fillStyle = '#0B1D36';
     ctx.fillRect(ax, ay, aw, ah);
-    ctx.fillStyle = '#785312';
+    ctx.fillStyle = '#F2CA66';
     ctx.font = '500 14px "IBM Plex Mono", ui-monospace, monospace';
     ctx.fillText('LAUNCH THREAD 01/05', ax + 28, ay + 44);
-    ctx.fillStyle = '#161210';
+    ctx.fillStyle = '#F7F3E9';
     ctx.font = '600 40px "Cormorant Garamond", Georgia, serif';
     ctx.fillText('Ship calmer.', ax + 28, ay + 114);
     ctx.fillText('Measure true', ax + 28, ay + 156);
     ctx.fillText('revenue lift.', ax + 28, ay + 198);
-    ctx.fillStyle = '#4B4239';
+    ctx.fillStyle = '#CBD5E4';
     ctx.font = '400 19px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillText('5 channels · 1 golden clock', ax + 28, ay + 258);
   }
@@ -184,15 +195,15 @@ export function createDeviceScreenTexture(channel, maxAniso = 4) {
 
   // Editorial serif footer
   const ty = ay + ah + 48;
-  ctx.fillStyle = darkCard ? '#F3EFE6' : '#161210';
+  ctx.fillStyle = '#F7F3E9';
   ctx.font = '600 30px "Cormorant Garamond", Georgia, serif';
   ctx.fillText(channel.headline, 30, ty);
 
-  ctx.fillStyle = darkCard ? '#9E9382' : '#685E53';
+  ctx.fillStyle = '#98A9C2';
   ctx.font = '400 16px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(channel.format, 30, ty + 32);
 
-  ctx.fillStyle = darkCard ? '#EAC773' : '#785312';
+  ctx.fillStyle = '#F2CA66';
   ctx.font = '500 24px "IBM Plex Mono", ui-monospace, monospace';
   ctx.textAlign = 'right';
   ctx.fillText(channel.metricValue, w - 30, ty + 32);

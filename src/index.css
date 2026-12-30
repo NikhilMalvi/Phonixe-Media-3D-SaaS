@@ -5,29 +5,25 @@
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-porcelain: #F3EFE6;
-  --color-porcelain-pure: #FAF7F1;
-  --color-porcelain-soft: #EAE3D5;
+  --color-sapphire-deep: #071426;
+  --color-sapphire: #0B1D36;
+  --color-sapphire-lit: #112A4C;
+  --color-sapphire-inset: #06101F;
 
-  --color-espresso: #14110F;
-  --color-espresso-surface: #1C1815;
-  --color-espresso-raised: #26211D;
+  --color-gold: #F2CA66;
+  --color-gold-btn: #F0C65B;
+  --color-gold-hover: #F7D884;
+  --color-jade: #57D6A3;
 
-  --color-bronze-ink: #785312;
-  --color-gold-champagne: #EAC773;
-  --color-gold-btn: #DFB656;
-
-  --color-ink-secondary: #4B4239;
-  --color-ink-muted: #685E53;
-  --color-ivory: #F3EFE6;
-  --color-ivory-secondary: #C8BFAF;
-  --color-ivory-muted: #9E9382;
+  --color-ivory: #F7F3E9;
+  --color-slate-light: #CBD5E4;
+  --color-slate-muted: #98A9C2;
 
   --ease-gallery: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --ease-gallery: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -39,8 +35,8 @@
 
 html,
 body {
-  background-color: #F3EFE6;
-  color: #161210;
+  background-color: #071426;
+  color: #F7F3E9;
   font-family: var(--font-sans);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
@@ -60,34 +56,73 @@ body {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* Warm museum travertine & noir elevation */
-.shadow-gallery {
-  box-shadow: 0 2px 8px rgba(22, 18, 16, 0.04), 0 24px 64px rgba(22, 18, 16, 0.09);
+/* Unified Royal Sapphire Atmospheric Backdrop — continuous across all 8 scenes */
+.sapphire-atmosphere {
+  background:
+    radial-gradient(ellipse 68% 54% at 50% 42%, rgba(20, 54, 98, 0.62) 0%, rgba(10, 27, 50, 0.25) 55%, rgba(5, 13, 25, 0) 100%),
+    radial-gradient(ellipse 52% 42% at 14% 12%, rgba(196, 148, 48, 0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 46% 38% at 88% 82%, rgba(24, 72, 118, 0.32) 0%, transparent 72%),
+    #071426;
 }
 
-.shadow-gallery-sm {
-  box-shadow: 0 1px 3px rgba(22, 18, 16, 0.05), 0 8px 24px rgba(22, 18, 16, 0.06);
+/* Unified Smoked Sapphire Glass Container — lets 3D atmosphere shine gently behind every section */
+.vitrine {
+  background-color: rgba(11, 27, 50, 0.58);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid rgba(242, 202, 102, 0.19);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 204, 0.16),
+    0 28px 72px rgba(2, 8, 18, 0.52);
 }
 
-.shadow-espresso {
-  box-shadow: 0 28px 80px rgba(8, 6, 4, 0.48);
+.vitrine-featured {
+  background-color: rgba(16, 39, 70, 0.78);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  border: 1px solid rgba(242, 202, 102, 0.42);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 212, 0.24),
+    0 32px 84px rgba(2, 8, 18, 0.62);
 }
 
-.rule-light {
-  border-color: rgba(22, 18, 16, 0.10);
+.vitrine-inset {
+  background-color: rgba(6, 16, 31, 0.52);
+  border: 1px solid rgba(203, 213, 228, 0.10);
+  border-radius: 14px;
 }
 
-.rule-dark {
-  border-color: rgba(243, 239, 230, 0.12);
+/* Delicate 24K liquid-gold top edge crest */
+.gold-crest {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgba(242, 202, 102, 0.08) 0%,
+    rgba(242, 202, 102, 0.78) 50%,
+    rgba(242, 202, 102, 0.08) 100%
+  );
+  pointer-events: none;
+}
+
+.rule-sapphire {
+  border-color: rgba(242, 202, 102, 0.14);
+}
+
+.rule-subtle {
+  border-color: rgba(203, 213, 228, 0.10);
+}
+
+.logo-glow {
+  filter: drop-shadow(0 4px 18px rgba(242, 202, 102, 0.22));
 }
 
 :focus-visible {
-  outline: 2px solid #785312;
-  outline-offset: 2px;
-}
-
-.espresso-band :focus-visible {
-  outline: 2px solid #EAC773;
+  outline: 2px solid #F2CA66;
   outline-offset: 2px;
 }
 
@@ -103,26 +138,11 @@ body {
   transform: scale(0.975);
 }
 
-@keyframes heroEnter {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.hero-enter {
-  animation: heroEnter 650ms var(--ease-gallery) both;
-}
-
-/* Velvety staggered fade-in entrance when each locked container arrives */
+/* Velvety staggered fade-in entrance when each locked chapter arrives */
 .fade-slot {
   opacity: 0;
-  transform: translate3d(0, 16px, 0);
-  transition: opacity 520ms var(--ease-gallery), transform 580ms var(--ease-gallery);
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 500ms var(--ease-gallery), transform 560ms var(--ease-gallery);
   transition-delay: var(--fade-delay, 0ms);
 }
 
@@ -132,9 +152,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-enter {
-    animation: none;
-  }
   .fade-slot {
     opacity: 1;
     transform: none;
@@ -142,7 +159,7 @@ body {
   }
 }
 
-.scroll-fade-porcelain {
+.scroll-fade-sapphire {
   mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 28px), transparent 100%);
 }
@@ -154,20 +171,36 @@ body {
   scroll-snap-align: start;
 }
 
-.perspective-deep {
-  perspective: 1600px;
+/* Bespoke thin sapphire-gold internal scrollbars */
+.slim-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242, 202, 102, 0.36) transparent;
+}
+.slim-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.slim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.slim-scroll::-webkit-scrollbar-thumb {
+  background: rgba(242, 202, 102, 0.30);
+  border-radius: 999px;
+}
+.slim-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(242, 202, 102, 0.58);
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #EAE3D5;
+  background: #06101F;
 }
 ::-webkit-scrollbar-thumb {
-  background: #BFB5A3;
+  background: #234066;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #785312;
+  background: #F2CA66;
 }

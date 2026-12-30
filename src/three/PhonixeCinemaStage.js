@@ -76,10 +76,10 @@ export function createPhonixeCinemaStage({
   pmrem.dispose();
   disposables.push(() => envTarget.dispose());
 
-  const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0xcac0ae, 0.82);
+  const hemiLight = new THREE.HemisphereLight(0xfff5db, 0x16335b, 0.56);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfff3d6, 2.25);
+  const keyLight = new THREE.DirectionalLight(0xffecc2, 1.95);
   keyLight.position.set(6.5, 9.5, 7.5);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.width = 2048;
@@ -95,16 +95,16 @@ export function createPhonixeCinemaStage({
   keyLight.shadow.radius = 4;
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xd9e1ec, 0.72);
+  const fillLight = new THREE.DirectionalLight(0x7ca7e6, 0.85);
   fillLight.position.set(-8.0, 4.0, 5.0);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xf3d485, 1.25);
+  const rimLight = new THREE.DirectionalLight(0xf6cf68, 2.75);
   rimLight.position.set(0, 6.0, -7.5);
   scene.add(rimLight);
 
   const floorGeo = trackGeo(new THREE.PlaneGeometry(44, 44));
-  const floorMat = trackMat(new THREE.ShadowMaterial({ color: 0x261d12, opacity: 0.14 }));
+  const floorMat = trackMat(new THREE.ShadowMaterial({ color: 0x020812, opacity: 0.24 }));
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -2.35;
@@ -143,9 +143,9 @@ export function createPhonixeCinemaStage({
   const moteGeo = trackGeo(new THREE.OctahedronGeometry(0.032, 0));
   const moteMat = trackMat(
     new THREE.MeshBasicMaterial({
-      color: 0xb88c28,
+      color: 0xf5d47a,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.68,
     })
   );
   const motes = new THREE.InstancedMesh(moteGeo, moteMat, MOTE_COUNT);
@@ -169,16 +169,16 @@ export function createPhonixeCinemaStage({
   backCanvas.width = 480;
   backCanvas.height = 680;
   const bCtx = backCanvas.getContext('2d');
-  bCtx.fillStyle = '#1C1815';
+  bCtx.fillStyle = '#0B1D36';
   bCtx.fillRect(0, 0, 480, 680);
-  bCtx.strokeStyle = 'rgba(234, 199, 115, 0.42)';
+  bCtx.strokeStyle = 'rgba(242, 202, 102, 0.48)';
   bCtx.lineWidth = 4;
   bCtx.strokeRect(18, 18, 444, 644);
-  bCtx.fillStyle = '#EAC773';
+  bCtx.fillStyle = '#F2CA66';
   bCtx.font = '600 40px "Cormorant Garamond", Georgia, serif';
   bCtx.textAlign = 'center';
   bCtx.fillText('PHONIXE', 240, 336);
-  bCtx.fillStyle = '#9E9382';
+  bCtx.fillStyle = '#98A9C2';
   bCtx.font = '500 13px "IBM Plex Mono", ui-monospace, monospace';
   bCtx.fillText('M E D I A', 240, 366);
   const backTex = new THREE.CanvasTexture(backCanvas);
@@ -190,10 +190,10 @@ export function createPhonixeCinemaStage({
   disposables.push(() => backTex.dispose());
 
   const titaniumMat = trackMat(
-    new THREE.MeshPhysicalMaterial({ color: 0x352e27, metalness: 0.86, roughness: 0.24, clearcoat: 0.48 })
+    new THREE.MeshPhysicalMaterial({ color: 0x162d4d, metalness: 0.86, roughness: 0.24, clearcoat: 0.5 })
   );
   const silverRimMat = trackMat(
-    new THREE.MeshPhysicalMaterial({ color: 0xd4ccbe, metalness: 0.88, roughness: 0.22 })
+    new THREE.MeshPhysicalMaterial({ color: 0xd9be75, metalness: 0.90, roughness: 0.22 })
   );
 
   // Symmetrical 2-left / 2-right + low rear offset so Phoenix torso silhouette is 100% pure!
@@ -386,8 +386,8 @@ export function createPhonixeCinemaStage({
   });
   ro.observe(canvas.parentElement);
 
-  const moteLightCol = new THREE.Color(0xa67920);
-  const moteDarkCol = new THREE.Color(0xf2d282);
+  const moteLightCol = new THREE.Color(0xf5d47a);
+  const moteDarkCol = new THREE.Color(0xffe7a3);
   const lookTarget = new THREE.Vector3(0, 0.0, 0);
 
   const timer = new THREE.Timer();
@@ -420,14 +420,15 @@ export function createPhonixeCinemaStage({
       onDarknessChange?.(darkAmt);
     }
 
-    hemiLight.intensity = lerp(0.84, 0.36, darkAmt);
-    keyLight.intensity = lerp(2.25, 1.55, darkAmt);
-    fillLight.intensity = lerp(0.72, 0.44, darkAmt);
-    rimLight.intensity = lerp(1.2, 2.9, darkAmt);
-    scene.environmentIntensity = lerp(0.86, 0.96, darkAmt);
-    floorMat.opacity = lerp(0.14, 0.0, darkAmt);
+    // Always maintain opulent royal-sapphire studio lighting — gentle subtle breath across chapters
+    hemiLight.intensity = lerp(0.62, 0.48, darkAmt);
+    keyLight.intensity = lerp(2.05, 1.85, darkAmt);
+    fillLight.intensity = lerp(0.92, 0.68, darkAmt);
+    rimLight.intensity = lerp(2.45, 3.15, darkAmt);
+    scene.environmentIntensity = lerp(0.96, 1.02, darkAmt);
+    floorMat.opacity = lerp(0.24, 0.06, darkAmt);
     moteMat.color.lerpColors(moteLightCol, moteDarkCol, darkAmt);
-    moteMat.opacity = lerp(0.42, 0.74, darkAmt);
+    moteMat.opacity = lerp(0.62, 0.78, darkAmt);
 
     pointerSmooth.x = lerp(pointerSmooth.x, inside ? clamp(pointer.x, -1, 1) : 0, 0.06);
     pointerSmooth.y = lerp(pointerSmooth.y, inside ? clamp(pointer.y, -1, 1) : 0, 0.06);
