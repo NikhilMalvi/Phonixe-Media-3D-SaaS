@@ -41,7 +41,8 @@ export function createPhonixeCinemaStage({
     alpha: true,
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const maxDpr = () => Math.min(window.devicePixelRatio || 1, window.innerWidth < 1024 ? 1.5 : 1.75);
+  renderer.setPixelRatio(maxDpr());
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -82,8 +83,8 @@ export function createPhonixeCinemaStage({
   const keyLight = new THREE.DirectionalLight(0xffecc2, 1.95);
   keyLight.position.set(6.5, 9.5, 7.5);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.width = 2048;
-  keyLight.shadow.mapSize.height = 2048;
+  keyLight.shadow.mapSize.width = 1024;
+  keyLight.shadow.mapSize.height = 1024;
   keyLight.shadow.camera.near = 2;
   keyLight.shadow.camera.far = 30;
   const sb = 8.5;
@@ -91,8 +92,8 @@ export function createPhonixeCinemaStage({
   keyLight.shadow.camera.right = sb;
   keyLight.shadow.camera.top = sb;
   keyLight.shadow.camera.bottom = -sb;
-  keyLight.shadow.bias = -0.0005;
-  keyLight.shadow.radius = 4;
+  keyLight.shadow.bias = -0.0006;
+  keyLight.shadow.radius = 3;
   scene.add(keyLight);
 
   const fillLight = new THREE.DirectionalLight(0x7ca7e6, 0.85);
@@ -128,18 +129,18 @@ export function createPhonixeCinemaStage({
       roughness: 0.22,
     })
   );
-  const outerHaloGeo = trackGeo(new THREE.TorusGeometry(3.25, 0.016, 12, 120));
+  const outerHaloGeo = trackGeo(new THREE.TorusGeometry(3.25, 0.016, 8, 72));
   const outerHalo = new THREE.Mesh(outerHaloGeo, ringGoldMat);
   outerHalo.rotation.x = Math.PI / 2 - 0.28;
   worldGroup.add(outerHalo);
 
-  const innerHaloGeo = trackGeo(new THREE.TorusGeometry(2.55, 0.01, 10, 96));
+  const innerHaloGeo = trackGeo(new THREE.TorusGeometry(2.55, 0.01, 8, 64));
   const innerHalo = new THREE.Mesh(innerHaloGeo, ringGoldMat);
   innerHalo.rotation.x = Math.PI / 2 + 0.22;
   worldGroup.add(innerHalo);
 
-  // Floating champagne specular motes (InstancedMesh, 1 draw call)
-  const MOTE_COUNT = 96;
+  // Floating champagne specular motes (InstancedMesh, 1 draw call, lean 64-particle budget)
+  const MOTE_COUNT = 64;
   const moteGeo = trackGeo(new THREE.OctahedronGeometry(0.032, 0));
   const moteMat = trackMat(
     new THREE.MeshBasicMaterial({
@@ -163,6 +164,82 @@ export function createPhonixeCinemaStage({
   }
   motes.instanceMatrix.needsUpdate = true;
   worldGroup.add(motes);
+
+  // Subtle 3D Winter Snowfall (1 single Points draw call, soft feathered radial sprite, vertex colors)
+  const snowCanvas = document.createElement('canvas');
+  snowCanvas.width = 64;
+  snowCanvas.height = 64;
+  const sCtx = snowCanvas.getContext('2d');
+  const sg = sCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  sg.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  sg.addColorStop(0.32, 'rgba(244, 248, 255, 0.72)');
+  sg.addColorStop(0.7, 'rgba(235, 243, 255, 0.16)');
+  sg.addColorStop(1, 'rgba(235, 243, 255, 0)');
+  sCtx.fillStyle = sg;
+  sCtx.fillRect(0, 0, 64, 64);
+  const snowTex = new THREE.CanvasTexture(snowCanvas);
+  snowTex.colorSpace = THREE.SRGBColorSpace;
+  disposables.push(() => snowTex.dispose());
+
+  const SNOW_COUNT = 220;
+  const snowPositions = new Float32Array(SNOW_COUNT * 3);
+  const snowColors = new Float32Array(SNOW_COUNT * 3);
+  const snowMeta = [];
+  const ivoryFlake = new THREE.Color(0xf4f7fc);
+  const goldFlake = new THREE.Color(0xf6d982);
+  const coolFlake = new THREE.Color(0xcfe0f8);
+
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    // Deterministic pseudo-random spread for smooth, even curtain across all chapters
+    const h1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+    const h2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+    const h3 = Math.sin(i * 419.2 + 371.9) * 43758.5453;
+    const r1 = h1 - Math.floor(h1);
+    const r2 = h2 - Math.floor(h2);
+    const r3 = h3 - Math.floor(h3);
+
+    const x = (r1 - 0.5) * 28;
+    const y = -7 + r2 * 16;
+    const z = -9 + r3 * 14.5;
+    snowPositions[i * 3] = x;
+    snowPositions[i * 3 + 1] = y;
+    snowPositions[i * 3 + 2] = z;
+
+    const col = i % 5 === 0 ? goldFlake : i % 3 === 0 ? coolFlake : ivoryFlake;
+    snowColors[i * 3] = col.r;
+    snowColors[i * 3 + 1] = col.g;
+    snowColors[i * 3 + 2] = col.b;
+
+    snowMeta.push({
+      baseX: x,
+      speed: 0.34 + (i % 7) * 0.11,
+      driftAmp: 0.28 + (i % 5) * 0.16,
+      driftFreq: 0.35 + (i % 6) * 0.08,
+      phase: r3 * Math.PI * 2,
+    });
+  }
+
+  const snowGeo = trackGeo(new THREE.BufferGeometry());
+  const snowPosAttr = new THREE.BufferAttribute(snowPositions, 3);
+  snowPosAttr.setUsage(THREE.DynamicDrawUsage);
+  snowGeo.setAttribute('position', snowPosAttr);
+  snowGeo.setAttribute('color', new THREE.BufferAttribute(snowColors, 3));
+
+  const snowMat = trackMat(
+    new THREE.PointsMaterial({
+      map: snowTex,
+      size: 0.17,
+      sizeAttenuation: true,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  const snowPoints = new THREE.Points(snowGeo, snowMat);
+  snowPoints.frustumCulled = false;
+  scene.add(snowPoints);
 
   // Engraved obsidian backplate texture (never plain grey backs!)
   const backCanvas = document.createElement('canvas');
@@ -227,7 +304,7 @@ export function createPhonixeCinemaStage({
     const group = new THREE.Group();
     group.userData = { channelId: channel.id };
 
-    const bodyGeo = trackGeo(new RoundedBoxGeometry(dw, dh, dd, 4, 0.068));
+    const bodyGeo = trackGeo(new RoundedBoxGeometry(dw, dh, dd, 2, 0.068));
     const body = new THREE.Mesh(bodyGeo, idx % 2 === 0 ? titaniumMat : silverRimMat);
     body.castShadow = true;
     body.receiveShadow = true;
@@ -273,16 +350,31 @@ export function createPhonixeCinemaStage({
 
   let disposed = false;
   if (typeof document !== 'undefined' && document.fonts?.ready) {
-    document.fonts.ready.then(() => {
-      if (disposed) return;
-      screenSlots.forEach(({ channel, faceMat }) => {
-        const old = faceMat.map;
-        faceMat.map = createDeviceScreenTexture(channel, maxAniso);
-        faceMat.needsUpdate = true;
-        old?.dispose();
+    const fontsReady =
+      document.fonts.check?.('600 28px "Cormorant Garamond"') &&
+      document.fonts.check?.('500 17px "IBM Plex Mono"');
+    if (!fontsReady) {
+      document.fonts.ready.then(() => {
+        if (disposed) return;
+        screenSlots.forEach(({ channel, faceMat }) => {
+          const old = faceMat.map;
+          faceMat.map = createDeviceScreenTexture(channel, maxAniso);
+          faceMat.needsUpdate = true;
+          old?.dispose();
+        });
       });
-    });
+    }
   }
+
+  const onContextLost = (e) => {
+    e.preventDefault();
+    renderer.setAnimationLoop(null);
+  };
+  const onContextRestored = () => {
+    if (!document.hidden && !disposed) renderer.setAnimationLoop(animate);
+  };
+  canvas.addEventListener('webglcontextlost', onContextLost);
+  canvas.addEventListener('webglcontextrestored', onContextRestored);
 
   let targetScroll = 0;
   let scrollT = 0;
@@ -374,7 +466,7 @@ export function createPhonixeCinemaStage({
   const resize = (w, h) => {
     viewW = Math.max(w, 1);
     viewH = Math.max(h, 1);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(maxDpr());
     renderer.setSize(viewW, viewH, false);
     camera.aspect = viewW / viewH;
     camera.updateProjectionMatrix();
@@ -480,20 +572,27 @@ export function createPhonixeCinemaStage({
     phoenix.group.scale.setScalar(lerp(phoenix.group.scale.x, phxScale, 0.08));
     phoenix.update(elapsed, scrollT, noMotion);
 
-    // Calibrated Brass Astrolabe rings hide cleanly during compact sky-crest scenes so they never dip into headings
-    if (!noMotion) {
-      outerHalo.rotation.z = elapsed * 0.12 + scrollT * Math.PI * 2.5;
-      innerHalo.rotation.z = -elapsed * 0.18 - scrollT * Math.PI * 1.8;
-    }
-    outerHalo.position.x = phoenix.group.position.x;
-    outerHalo.position.y = phoenix.group.position.y - 1.32 * (phxScale / baseScale);
+    // Skip shadow casting on hidden/elevated panel chapters to save GPU fill-rate
+    const showShadows = wPanels < 0.85;
+    phoenix.setShadowEnabled(showShadows);
+    floor.visible = showShadows;
+
+    // Calibrated Brass Astrolabe rings hide cleanly during compact sky-crest scenes
     const haloScale = lerp(0.88, 0.001, wPanels * (1 - wFinale));
-    outerHalo.scale.setScalar(haloScale);
     outerHalo.visible = haloScale > 0.05;
-    innerHalo.position.x = phoenix.group.position.x;
-    innerHalo.position.y = phoenix.group.position.y - 1.12 * (phxScale / baseScale);
-    innerHalo.scale.setScalar(lerp(0.84, 0.001, wPanels * (1 - wFinale)));
     innerHalo.visible = haloScale > 0.05;
+    if (outerHalo.visible) {
+      if (!noMotion) {
+        outerHalo.rotation.z = elapsed * 0.12 + scrollT * Math.PI * 2.5;
+        innerHalo.rotation.z = -elapsed * 0.18 - scrollT * Math.PI * 1.8;
+      }
+      outerHalo.position.x = phoenix.group.position.x;
+      outerHalo.position.y = phoenix.group.position.y - 1.32 * (phxScale / baseScale);
+      outerHalo.scale.setScalar(haloScale);
+      innerHalo.position.x = phoenix.group.position.x;
+      innerHalo.position.y = phoenix.group.position.y - 1.12 * (phxScale / baseScale);
+      innerHalo.scale.setScalar(lerp(0.84, 0.001, wPanels * (1 - wFinale)));
+    }
 
     // Camera choreography
     if (orbitMode) {
@@ -586,6 +685,18 @@ export function createPhonixeCinemaStage({
         motes.setMatrixAt(i, dummy.matrix);
       }
       motes.instanceMatrix.needsUpdate = true;
+
+      const arr = snowPosAttr.array;
+      const windX = pointerSmooth.x * 0.45;
+      for (let i = 0; i < SNOW_COUNT; i++) {
+        const s = snowMeta[i];
+        const i3 = i * 3;
+        let ny = arr[i3 + 1] - s.speed * dt;
+        if (ny < -7.2) ny = 8.8;
+        arr[i3 + 1] = ny;
+        arr[i3] = s.baseX + Math.sin(elapsed * s.driftFreq + s.phase) * s.driftAmp + windX * ((i % 4) + 1) * 0.18;
+      }
+      snowPosAttr.needsUpdate = true;
     }
 
     renderer.render(scene, camera);
@@ -627,6 +738,8 @@ export function createPhonixeCinemaStage({
       canvas.removeEventListener('touchstart', onTouchStart);
       canvas.removeEventListener('touchmove', onTouchMove);
       canvas.removeEventListener('touchend', onTouchEnd);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
       mq.removeEventListener('change', onMqChange);
       ro.disconnect();
       screenSlots.forEach(({ faceMat }) => faceMat.map?.dispose());

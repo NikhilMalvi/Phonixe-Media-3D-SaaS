@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { memo, useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import { PhonixeLogo } from './CadenceLogo.jsx';
 
@@ -9,7 +9,7 @@ const NAV_ITEMS = [
   { idx: 6, label: 'Plans' },
 ];
 
-export function Navbar({ onJumpScene, onOpenAuth }) {
+export const Navbar = memo(function Navbar({ onJumpScene, onOpenAuth }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -107,4 +107,4 @@ export function Navbar({ onJumpScene, onOpenAuth }) {
       )}
     </header>
   );
-}
+});

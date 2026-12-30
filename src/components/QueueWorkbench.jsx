@@ -1,10 +1,10 @@
-import { useState, useMemo, useRef } from 'react';
+import { memo, useState, useMemo, useRef } from 'react';
 import { Check, Edit3, ArrowRight, RotateCw } from 'lucide-react';
 import { CHANNELS, DAYS, INITIAL_QUEUE } from '../data/cadenceData.js';
 
 const STATUS_ORDER = ['Draft', 'In review', 'Approved', 'Scheduled'];
 
-export function QueueWorkbench({ activeChannelId, onChannelFocus }) {
+export const QueueWorkbench = memo(function QueueWorkbench({ activeChannelId, onChannelFocus }) {
   const [posts, setPosts] = useState(INITIAL_QUEUE);
   const [dayFilter, setDayFilter] = useState('All');
   const [channelFilter, setChannelFilter] = useState('all');
@@ -293,4 +293,4 @@ export function QueueWorkbench({ activeChannelId, onChannelFocus }) {
       </div>
     </div>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { memo, useState, useMemo } from 'react';
 import { ANALYTICS_SERIES } from '../data/cadenceData.js';
 
 const RANGES = ['30d', '90d', '12m'];
@@ -11,7 +11,7 @@ function rollValue(stat, progress) {
   return `${Math.round(val).toLocaleString('en-US')}${stat.suffix}`;
 }
 
-export function AnalyticsEngine({ revealProgress = 1 }) {
+export const AnalyticsEngine = memo(function AnalyticsEngine({ revealProgress = 1 }) {
   const [range, setRange] = useState('30d');
   const [hoverIdx, setHoverIdx] = useState(null);
   const dataset = ANALYTICS_SERIES[range];
@@ -200,4 +200,4 @@ export function AnalyticsEngine({ revealProgress = 1 }) {
       </div>
     </div>
   );
-}
+});

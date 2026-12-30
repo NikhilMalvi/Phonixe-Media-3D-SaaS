@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Check, Link2 } from 'lucide-react';
 import {
   APPROVAL_THREAD,
@@ -29,7 +29,7 @@ function heatColor(level) {
   return '#F2CA66';
 }
 
-export function WorkflowGrid() {
+export const WorkflowGrid = memo(function WorkflowGrid() {
   const [tab, setTab] = useState('visual');
   const [ratio, setRatio] = useState('9:16');
   const [hoverCell, setHoverCell] = useState({ d: 3, s: 3 });
@@ -273,4 +273,4 @@ export function WorkflowGrid() {
       )}
     </div>
   );
-}
+});

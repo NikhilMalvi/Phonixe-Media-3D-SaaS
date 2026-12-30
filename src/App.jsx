@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import { ArrowRight, Check, Compass, RotateCcw } from 'lucide-react';
-import { createPhonixeCinemaStage } from './three/PhonixeCinemaStage.js';
 import { Navbar } from './components/Navbar.jsx';
 import { QueueWorkbench } from './components/QueueWorkbench.jsx';
 import { WorkflowGrid } from './components/WorkflowGrid.jsx';
 import { AnalyticsEngine } from './components/AnalyticsEngine.jsx';
-import { AuthModal } from './components/AuthModal.jsx';
 import { PhonixeLogo } from './components/CadenceLogo.jsx';
 import { CHANNELS, CUSTOMER_OUTCOMES, PRICING_PLANS } from './data/cadenceData.js';
+
+const AuthModal = lazy(() =>
+  import('./components/AuthModal.jsx').then((m) => ({ default: m.AuthModal }))
+);
 
 const SCENES = [
   { idx: 0, num: '00', label: 'Stage' },
@@ -26,56 +28,48 @@ function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
-function getScenePose(i, p, reducedMotion) {
+function applyScenePose(el, i, p, reducedMotion) {
+  if (!el) return;
   const center = i / LAST_IDX;
   const step = 1 / LAST_IDX;
   const u = (p - center) / step;
   const absU = Math.abs(u);
 
-  const isActive = absU < 0.52;
   const raw = absU <= 0.28 ? 1 : clamp(1 - (absU - 0.28) / 0.44, 0, 1);
   const opacity = raw * raw * (3 - 2 * raw);
   const visible = opacity > 0.01;
 
+  el.style.opacity = opacity.toFixed(3);
+  el.style.visibility = visible ? 'visible' : 'hidden';
+
   if (reducedMotion || absU <= 0.02) {
-    return {
-      isActive,
-      style: {
-        opacity,
-        visibility: visible ? 'visible' : 'hidden',
-        pointerEvents: 'none',
-        transform: 'translate3d(0, 0, 0) scale(1)',
-      },
-    };
+    el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    return;
   }
 
   const clampedU = clamp(u, -1, 1);
-  const y = -clampedU * 28;
-  const scale = clampedU < 0 ? 0.95 + (1 + clampedU) * 0.05 : 1 + clampedU * 0.04;
-  const rotX = clampedU * -4;
-
-  return {
-    isActive,
-    style: {
-      opacity,
-      visibility: visible ? 'visible' : 'hidden',
-      pointerEvents: 'none',
-      transform: `perspective(1400px) translate3d(0, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotateX(${rotX.toFixed(2)}deg)`,
-    },
-  };
+  const y = -clampedU * 26;
+  const scale = clampedU < 0 ? 0.955 + (1 + clampedU) * 0.045 : 1 + clampedU * 0.035;
+  el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
 }
 
 export default function App() {
   const canvasRef = useRef(null);
   const stageRef = useRef(null);
   const trackRef = useRef(null);
+  const sceneRefs = useRef([]);
+  const pctRef = useRef(null);
+  const scrollPRef = useRef(0);
+  const reducedMotionRef = useRef(false);
+  const activeIdxRef = useRef(0);
+  const analyticsStepRef = useRef(0.25);
 
   const [webglReady, setWebglReady] = useState(true);
-  const [scrollP, setScrollP] = useState(0);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [analyticsReveal, setAnalyticsReveal] = useState(0.25);
   const [activeChannelId, setActiveChannelId] = useState(null);
   const [hoveredChannelId, setHoveredChannelId] = useState(null);
   const [orbitMode, setOrbitMode] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [billing, setBilling] = useState('annual');
   const [footerEmail, setFooterEmail] = useState('');
   const [footerMsg, setFooterMsg] = useState('');
@@ -86,35 +80,84 @@ export default function App() {
     planName: 'Phonixe Studio',
   });
 
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const fn = (e) => setReducedMotion(e.matches);
-    mq.addEventListener('change', fn);
-    return () => mq.removeEventListener('change', fn);
+  // Sync direct DOM poses with zero React re-renders during smooth scrolling
+  const applyScrollFrame = useCallback((p) => {
+    scrollPRef.current = p;
+    stageRef.current?.setScrollProgress(p);
+
+    const noMotion = reducedMotionRef.current;
+    for (let i = 0; i < SCENES.length; i++) {
+      applyScenePose(sceneRefs.current[i], i, p, noMotion);
+    }
+    if (pctRef.current) {
+      pctRef.current.textContent = `${String(Math.round(p * 100)).padStart(2, '0')}%`;
+    }
+
+    const nextIdx = Math.round(p * LAST_IDX);
+    if (nextIdx !== activeIdxRef.current) {
+      activeIdxRef.current = nextIdx;
+      setActiveIdx(nextIdx);
+    }
+
+    const metricsLocal = clamp(1 - Math.abs(p - 4 / LAST_IDX) / (0.85 / LAST_IDX), 0, 1);
+    const rawReveal = noMotion ? 1 : clamp(metricsLocal * 1.45, 0.25, 1);
+    const quantized = Math.round(rawReveal * 20) / 20;
+    if (quantized !== analyticsStepRef.current) {
+      analyticsStepRef.current = quantized;
+      setAnalyticsReveal(quantized);
+    }
   }, []);
 
   useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    reducedMotionRef.current = mq.matches;
+    if (mq.matches) {
+      analyticsStepRef.current = 1;
+      setAnalyticsReveal(1);
+    }
+    const fn = (e) => {
+      reducedMotionRef.current = e.matches;
+      applyScrollFrame(scrollPRef.current);
+    };
+    mq.addEventListener('change', fn);
+    return () => mq.removeEventListener('change', fn);
+  }, [applyScrollFrame]);
+
+  // Dynamically load Three.js stage after first Hero paint for faster initial load
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
+    let cancelled = false;
     let controller = null;
-    try {
-      controller = createPhonixeCinemaStage({
-        canvas,
-        channels: CHANNELS,
-        onSelectChannel: (cid) => setActiveChannelId(cid),
-        onHoverChannel: (cid) => setHoveredChannelId(cid),
+
+    import('./three/PhonixeCinemaStage.js')
+      .then(({ createPhonixeCinemaStage }) => {
+        if (cancelled) return;
+        try {
+          controller = createPhonixeCinemaStage({
+            canvas,
+            channels: CHANNELS,
+            onSelectChannel: (cid) => setActiveChannelId(cid),
+            onHoverChannel: (cid) => setHoveredChannelId(cid),
+          });
+          controller.setScrollProgress(scrollPRef.current);
+          stageRef.current = controller;
+        } catch {
+          setWebglReady(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setWebglReady(false);
       });
-      stageRef.current = controller;
-    } catch {
-      setWebglReady(false);
-    }
+
     return () => {
+      cancelled = true;
       controller?.dispose();
       stageRef.current = null;
     };
   }, []);
 
+  // Native smooth scroll driver with rAF throttling and zero React spam
   useEffect(() => {
     let raf = null;
     const sync = () => {
@@ -122,8 +165,7 @@ export default function App() {
       if (!el) return;
       const max = Math.max(1, el.scrollHeight - window.innerHeight);
       const p = clamp(window.scrollY / max, 0, 1);
-      setScrollP(p);
-      stageRef.current?.setScrollProgress(p);
+      applyScrollFrame(p);
       raf = null;
     };
     const onScroll = () => {
@@ -137,7 +179,7 @@ export default function App() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', sync);
     };
-  }, []);
+  }, [applyScrollFrame]);
 
   const jumpToScene = useCallback((idx) => {
     const el = trackRef.current;
@@ -152,13 +194,13 @@ export default function App() {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || authModal.open) return;
       if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-        const cur = Math.round(scrollP * LAST_IDX);
+        const cur = activeIdxRef.current;
         if (cur < LAST_IDX) {
           e.preventDefault();
           jumpToScene(cur + 1);
         }
       } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-        const cur = Math.round(scrollP * LAST_IDX);
+        const cur = activeIdxRef.current;
         if (cur > 0) {
           e.preventDefault();
           jumpToScene(cur - 1);
@@ -167,7 +209,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [scrollP, jumpToScene, authModal.open]);
+  }, [jumpToScene, authModal.open]);
 
   const handleSelectChannel = useCallback((cid) => {
     setActiveChannelId(cid);
@@ -210,23 +252,16 @@ export default function App() {
     setFooterEmail('');
   };
 
-  const activeIdx = Math.round(scrollP * LAST_IDX);
   const inspectedChannel =
     CHANNELS.find((c) => c.id === (hoveredChannelId || activeChannelId)) || CHANNELS[0];
 
-  const metricsLocal = clamp(1 - Math.abs(scrollP - 4 / LAST_IDX) / (0.85 / LAST_IDX), 0, 1);
-  const analyticsReveal = reducedMotion ? 1 : clamp(metricsLocal * 1.45, 0.25, 1);
-
-  const poses = SCENES.map((s) => getScenePose(s.idx, scrollP, reducedMotion));
+  const isSceneActive = (i) => activeIdx === i;
 
   return (
     <div id="top" className="bg-[#071426] text-[#F7F3E9]">
-      {/* Invisible 800vh native scroll driver — visual viewport remains locked */}
       <div id="deck-track" ref={trackRef} className="relative h-[800vh] w-full" aria-hidden="true" />
 
-      {/* FIXED LOCKED 100vw × 100svh CINEMA DECK — ONE continuous Imperial Midnight Sapphire world */}
       <div className="fixed inset-0 z-10 overflow-hidden sapphire-atmosphere">
-        {/* Layer 0: Centered Continuous 3D Sculpted Metallic-Gold Phoenix */}
         <div className="absolute inset-0 z-0">
           {webglReady ? (
             <canvas ref={canvasRef} className="w-full h-full block" />
@@ -237,16 +272,16 @@ export default function App() {
           )}
         </div>
 
-        {/* Fixed Minimal Top Navbar — unified sapphire + gold chrome */}
         <Navbar onJumpScene={jumpToScene} onOpenAuth={openAuth} />
 
-        {/* Scene 00 — Symmetrical Hero (ONLY place showing full wide PHONIXE MEDIA lockup) */}
+        {/* Scene 00 — Symmetrical Hero */}
         <section
-          aria-hidden={!poses[0].isActive}
-          className={`absolute inset-0 z-10 flex flex-col justify-between max-w-[1320px] mx-auto px-6 md:px-10 pt-20 pb-20 ${poses[0].isActive ? 'scene-entered' : ''}`}
-          style={poses[0].style}
+          ref={(el) => { sceneRefs.current[0] = el; }}
+          aria-hidden={!isSceneActive(0)}
+          className={`deck-layer pointer-events-none absolute inset-0 z-10 flex flex-col justify-between max-w-[1320px] mx-auto px-6 md:px-10 pt-20 pb-20 ${isSceneActive(0) ? 'scene-entered' : ''}`}
+          style={{ opacity: 1, visibility: 'visible' }}
         >
-          <div className={`text-center max-w-3xl mx-auto flex flex-col items-center ${poses[0].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <div className={`text-center max-w-3xl mx-auto flex flex-col items-center ${isSceneActive(0) ? 'pointer-events-auto' : 'pointer-events-none'}`}>
             <div className="fade-slot logo-glow" style={{ '--fade-delay': '40ms' }}>
               <PhonixeLogo height={44} />
             </div>
@@ -260,7 +295,7 @@ export default function App() {
 
           <div className="flex-1 pointer-events-none" aria-hidden="true" />
 
-          <div className={`fade-slot flex flex-col items-center gap-3 ${poses[0].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`} style={{ '--fade-delay': '220ms' }}>
+          <div className={`fade-slot flex flex-col items-center gap-3 ${isSceneActive(0) ? 'pointer-events-auto' : 'pointer-events-none'}`} style={{ '--fade-delay': '220ms' }}>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
@@ -274,10 +309,10 @@ export default function App() {
                 type="button"
                 onClick={toggleOrbit}
                 aria-pressed={orbitMode}
-                className={`h-11 px-5 rounded-full text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer btn-press backdrop-blur-md border ${
+                className={`h-11 px-5 rounded-full text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer btn-press backdrop-blur-sm border ${
                   orbitMode
                     ? 'bg-[#F2CA66] text-[#081526] border-[#F2CA66]'
-                    : 'bg-[#0B1D36]/65 border-[rgba(242,202,102,0.28)] text-[#F7F3E9] hover:bg-[#12294A]/85'
+                    : 'bg-[#0B1D36]/75 border-[rgba(242,202,102,0.28)] text-[#F7F3E9] hover:bg-[#12294A]/90'
                 }`}
               >
                 <Compass size={14} strokeWidth={1.5} aria-hidden="true" />
@@ -288,7 +323,7 @@ export default function App() {
                   type="button"
                   onClick={resetStage}
                   aria-label="Reset 3D camera"
-                  className="h-11 w-11 rounded-full bg-[#0B1D36]/65 border rule-sapphire backdrop-blur-md inline-flex items-center justify-center text-[#F7F3E9] cursor-pointer btn-press"
+                  className="h-11 w-11 rounded-full bg-[#0B1D36]/75 border rule-sapphire backdrop-blur-sm inline-flex items-center justify-center text-[#F7F3E9] cursor-pointer btn-press"
                 >
                   <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -303,10 +338,10 @@ export default function App() {
                     key={ch.id}
                     type="button"
                     onClick={() => handleSelectChannel(sel ? null : ch.id)}
-                    className={`h-7 px-3 rounded-full text-[12px] font-medium cursor-pointer btn-press border backdrop-blur-sm ${
+                    className={`h-7 px-3 rounded-full text-[12px] font-medium cursor-pointer btn-press border ${
                       sel
                         ? 'bg-[#F0C65B] text-[#081526] border-[#F0C65B]'
-                        : 'bg-[#0B1D36]/55 border-[rgba(203,213,228,0.14)] text-[#CBD5E4] hover:text-[#F7F3E9] hover:border-[rgba(242,202,102,0.35)]'
+                        : 'bg-[#0B1D36]/70 border-[rgba(203,213,228,0.14)] text-[#CBD5E4] hover:text-[#F7F3E9] hover:border-[rgba(242,202,102,0.35)]'
                     }`}
                   >
                     {ch.name}
@@ -320,11 +355,12 @@ export default function App() {
           </div>
         </section>
 
-        {/* Scene 01 — Direct (Deep Sapphire Dive Corridor) */}
+        {/* Scene 01 — Direct */}
         <section
-          aria-hidden={!poses[1].isActive}
-          className={`absolute inset-0 z-10 flex flex-col justify-end ${poses[1].isActive ? 'scene-entered' : ''}`}
-          style={poses[1].style}
+          ref={(el) => { sceneRefs.current[1] = el; }}
+          aria-hidden={!isSceneActive(1)}
+          className={`deck-layer pointer-events-none absolute inset-0 z-10 flex flex-col justify-end ${isSceneActive(1) ? 'scene-entered' : ''}`}
+          style={{ opacity: 0, visibility: 'hidden' }}
         >
           <div
             className="w-full pt-28 pb-24"
@@ -349,7 +385,7 @@ export default function App() {
                 type="button"
                 onClick={() => jumpToScene(2)}
                 style={{ '--fade-delay': '280ms' }}
-                className={`fade-slot ${poses[1].isActive ? 'pointer-events-auto' : 'pointer-events-none'} h-11 px-5 rounded-full bg-[#F0C65B] text-[#081526] hover:bg-[#F7D884] text-[14px] font-medium inline-flex items-center gap-2 self-start md:self-auto cursor-pointer btn-press`}
+                className={`fade-slot ${isSceneActive(1) ? 'pointer-events-auto' : 'pointer-events-none'} h-11 px-5 rounded-full bg-[#F0C65B] text-[#081526] hover:bg-[#F7D884] text-[14px] font-medium inline-flex items-center gap-2 self-start md:self-auto cursor-pointer btn-press`}
               >
                 Open studio
                 <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -358,13 +394,14 @@ export default function App() {
           </div>
         </section>
 
-        {/* Scene 02 — Studio Workbench (Unified Sapphire Glass 1240px frame) */}
+        {/* Scene 02 — Studio Workbench */}
         <section
-          aria-hidden={!poses[2].isActive}
-          className={`absolute inset-0 z-10 flex flex-col items-center justify-start lg:justify-end pb-20 pt-24 overflow-y-auto xl:overflow-hidden ${poses[2].isActive ? 'scene-entered' : ''}`}
-          style={poses[2].style}
+          ref={(el) => { sceneRefs.current[2] = el; }}
+          aria-hidden={!isSceneActive(2)}
+          className={`deck-layer pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-start lg:justify-end pb-20 pt-24 overflow-y-auto xl:overflow-hidden ${isSceneActive(2) ? 'scene-entered' : ''}`}
+          style={{ opacity: 0, visibility: 'hidden' }}
         >
-          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${poses[2].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${isSceneActive(2) ? 'pointer-events-auto' : 'pointer-events-none'}`}>
             <div className="fade-slot text-center mb-5" style={{ '--fade-delay': '50ms' }}>
               <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#F2CA66]">
                 <PhonixeLogo birdOnly height={14} />
@@ -380,13 +417,14 @@ export default function App() {
           </div>
         </section>
 
-        {/* Scene 03 — Craft Details (Unified Sapphire Glass Twin Panels) */}
+        {/* Scene 03 — Craft Details */}
         <section
-          aria-hidden={!poses[3].isActive}
-          className={`absolute inset-0 z-10 flex flex-col items-center justify-start lg:justify-end pb-20 pt-24 overflow-y-auto xl:overflow-hidden ${poses[3].isActive ? 'scene-entered' : ''}`}
-          style={poses[3].style}
+          ref={(el) => { sceneRefs.current[3] = el; }}
+          aria-hidden={!isSceneActive(3)}
+          className={`deck-layer pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-start lg:justify-end pb-20 pt-24 overflow-y-auto xl:overflow-hidden ${isSceneActive(3) ? 'scene-entered' : ''}`}
+          style={{ opacity: 0, visibility: 'hidden' }}
         >
-          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${poses[3].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${isSceneActive(3) ? 'pointer-events-auto' : 'pointer-events-none'}`}>
             <div className="fade-slot text-center mb-4" style={{ '--fade-delay': '50ms' }}>
               <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#F2CA66]">
                 <PhonixeLogo birdOnly height={14} />
@@ -402,13 +440,14 @@ export default function App() {
           </div>
         </section>
 
-        {/* Scene 04 — Metrics Vault (Unified Sapphire Glass Vitrine) */}
+        {/* Scene 04 — Metrics Vault */}
         <section
-          aria-hidden={!poses[4].isActive}
-          className={`absolute inset-0 z-10 flex flex-col items-center justify-end pb-20 pt-20 overflow-y-auto md:overflow-hidden ${poses[4].isActive ? 'scene-entered' : ''}`}
-          style={poses[4].style}
+          ref={(el) => { sceneRefs.current[4] = el; }}
+          aria-hidden={!isSceneActive(4)}
+          className={`deck-layer pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-end pb-20 pt-20 overflow-y-auto md:overflow-hidden ${isSceneActive(4) ? 'scene-entered' : ''}`}
+          style={{ opacity: 0, visibility: 'hidden' }}
         >
-          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${poses[4].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${isSceneActive(4) ? 'pointer-events-auto' : 'pointer-events-none'}`}>
             <div className="fade-slot text-center mb-5" style={{ '--fade-delay': '50ms' }}>
               <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#F2CA66]">
                 <PhonixeLogo birdOnly height={14} />
@@ -425,13 +464,14 @@ export default function App() {
           </div>
         </section>
 
-        {/* Scene 05 — Client Proof (Cohesive Sapphire Glass Editorial Split) */}
+        {/* Scene 05 — Client Proof */}
         <section
-          aria-hidden={!poses[5].isActive}
-          className={`absolute inset-0 z-10 flex flex-col items-center justify-end pb-20 pt-20 overflow-y-auto md:overflow-hidden ${poses[5].isActive ? 'scene-entered' : ''}`}
-          style={poses[5].style}
+          ref={(el) => { sceneRefs.current[5] = el; }}
+          aria-hidden={!isSceneActive(5)}
+          className={`deck-layer pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-end pb-20 pt-20 overflow-y-auto md:overflow-hidden ${isSceneActive(5) ? 'scene-entered' : ''}`}
+          style={{ opacity: 0, visibility: 'hidden' }}
         >
-          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${poses[5].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${isSceneActive(5) ? 'pointer-events-auto' : 'pointer-events-none'}`}>
             <div className="fade-slot text-center mb-5" style={{ '--fade-delay': '50ms' }}>
               <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#F2CA66]">
                 <PhonixeLogo birdOnly height={14} />
@@ -489,13 +529,14 @@ export default function App() {
           </div>
         </section>
 
-        {/* Scene 06 — Plans (Unified Sapphire Glass Trio — zero jarring black/white clash) */}
+        {/* Scene 06 — Plans */}
         <section
-          aria-hidden={!poses[6].isActive}
-          className={`absolute inset-0 z-10 flex flex-col items-center justify-end pb-20 pt-20 overflow-y-auto md:overflow-hidden ${poses[6].isActive ? 'scene-entered' : ''}`}
-          style={poses[6].style}
+          ref={(el) => { sceneRefs.current[6] = el; }}
+          aria-hidden={!isSceneActive(6)}
+          className={`deck-layer pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-end pb-20 pt-20 overflow-y-auto md:overflow-hidden ${isSceneActive(6) ? 'scene-entered' : ''}`}
+          style={{ opacity: 0, visibility: 'hidden' }}
         >
-          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${poses[6].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <div className={`w-full max-w-[1240px] px-6 md:px-10 ${isSceneActive(6) ? 'pointer-events-auto' : 'pointer-events-none'}`}>
             <div className="fade-slot flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5" style={{ '--fade-delay': '50ms' }}>
               <div>
                 <p className="inline-flex items-center gap-1.5 font-mono-num text-[11px] text-[#F2CA66]">
@@ -506,7 +547,7 @@ export default function App() {
                   Simple pricing for flagship teams.
                 </h2>
               </div>
-              <div className="inline-flex items-center p-1 rounded-full bg-[#06101F]/70 border rule-sapphire backdrop-blur-md self-start" role="group" aria-label="Billing interval">
+              <div className="inline-flex items-center p-1 rounded-full bg-[#06101F]/78 border rule-sapphire self-start" role="group" aria-label="Billing interval">
                 <button
                   type="button"
                   onClick={() => setBilling('monthly')}
@@ -578,7 +619,7 @@ export default function App() {
                       className={`mt-7 w-full h-11 rounded-full text-[13px] font-medium cursor-pointer btn-press ${
                         featured
                           ? 'bg-[#F0C65B] hover:bg-[#F7D884] text-[#081526]'
-                          : 'bg-[#17365F]/70 hover:bg-[#21487B] border rule-sapphire text-[#F7F3E9]'
+                          : 'bg-[#17365F]/75 hover:bg-[#21487B] border rule-sapphire text-[#F7F3E9]'
                       }`}
                     >
                       {plan.cta}
@@ -592,12 +633,13 @@ export default function App() {
 
         {/* Scene 07 — Launch Finale & Compact Footer */}
         <footer
-          aria-hidden={!poses[7].isActive}
-          className={`absolute inset-0 z-10 flex flex-col justify-between max-w-[1320px] mx-auto px-6 md:px-10 pt-24 pb-20 ${poses[7].isActive ? 'scene-entered' : ''}`}
-          style={poses[7].style}
+          ref={(el) => { sceneRefs.current[7] = el; }}
+          aria-hidden={!isSceneActive(7)}
+          className={`deck-layer pointer-events-none absolute inset-0 z-10 flex flex-col justify-between max-w-[1320px] mx-auto px-6 md:px-10 pt-24 pb-20 ${isSceneActive(7) ? 'scene-entered' : ''}`}
+          style={{ opacity: 0, visibility: 'hidden' }}
         >
           <div className="flex-1 flex items-center">
-            <div className={`max-w-xl ${poses[7].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+            <div className={`max-w-xl ${isSceneActive(7) ? 'pointer-events-auto' : 'pointer-events-none'}`}>
               <p className="fade-slot inline-flex items-center gap-2 font-mono-num text-[12px] text-[#F2CA66]" style={{ '--fade-delay': '40ms' }}>
                 <PhonixeLogo birdOnly height={16} />
                 <span>07 — Launch · 360° Complete</span>
@@ -618,7 +660,7 @@ export default function App() {
                   value={footerEmail}
                   onChange={(e) => setFooterEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="flex-1 h-12 px-5 rounded-full bg-[#0B1D36]/75 backdrop-blur-md text-[14px] text-[#F7F3E9] placeholder:text-[#98A9C2] border rule-sapphire"
+                  className="flex-1 h-12 px-5 rounded-full bg-[#0B1D36]/80 text-[14px] text-[#F7F3E9] placeholder:text-[#98A9C2] border rule-sapphire"
                 />
                 <button
                   type="submit"
@@ -632,7 +674,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className={`pt-6 border-t rule-sapphire flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${poses[7].isActive ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <div className={`pt-6 border-t rule-sapphire flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${isSceneActive(7) ? 'pointer-events-auto' : 'pointer-events-none'}`}>
             <div className="flex items-center gap-3">
               <PhonixeLogo birdOnly height={22} />
               <span className="text-[12px] text-[#98A9C2]">© 2026 Phonixe Media</span>
@@ -647,9 +689,9 @@ export default function App() {
           </div>
         </footer>
 
-        {/* Bottom Centered Locked Deck Progress Rail — unified sapphire glass */}
+        {/* Bottom Centered Locked Deck Progress Rail */}
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-24px)]">
-          <div className="relative flex items-center gap-1 px-2.5 h-10 rounded-full backdrop-blur-xl overflow-x-auto bg-[#071426]/80 text-[#CBD5E4] border border-[rgba(242,202,102,0.22)] shadow-[0_14px_38px_rgba(2,8,18,0.55)]">
+          <div className="relative flex items-center gap-1 px-2.5 h-10 rounded-full backdrop-blur-md overflow-x-auto bg-[#071426]/86 text-[#CBD5E4] border border-[rgba(242,202,102,0.22)] shadow-[0_14px_38px_rgba(2,8,18,0.52)]">
             {SCENES.map((s) => {
               const active = activeIdx === s.idx;
               return (
@@ -667,8 +709,11 @@ export default function App() {
                 </button>
               );
             })}
-            <span className="hidden md:inline shrink-0 pl-2 pr-1 font-mono-num text-[11px] text-[#F2CA66]">
-              {String(Math.round(scrollP * 100)).padStart(2, '0')}%
+            <span
+              ref={pctRef}
+              className="hidden md:inline shrink-0 pl-2 pr-1 font-mono-num text-[11px] text-[#F2CA66]"
+            >
+              00%
             </span>
           </div>
         </div>
@@ -695,12 +740,16 @@ export default function App() {
         </div>
       </div>
 
-      <AuthModal
-        open={authModal.open}
-        mode={authModal.mode}
-        planName={authModal.planName}
-        onClose={closeAuth}
-      />
+      {authModal.open && (
+        <Suspense fallback={null}>
+          <AuthModal
+            open={authModal.open}
+            mode={authModal.mode}
+            planName={authModal.planName}
+            onClose={closeAuth}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
